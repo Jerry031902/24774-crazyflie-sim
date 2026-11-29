@@ -1,0 +1,18 @@
+start (0.0, 0.0) heading 0.0 deg, 1 target(s), height 0.30 m
+IDLE -> PREFLIGHT
+PREFLIGHT -> TAKEOFF
+TAKEOFF -> SETTLE
+SETTLE -> NAVIGATE
+Safety brake reason 2
+Safety path checked; escape dir 3 at0.03m/s
+Safety retreat clear; stop before rescan
+Safety stopped; resume Jerry scan
+sweep 1: round the left
+hit obstacle at (1.90, 0.55), target 0
+Safety brake reason 1
+Safety path checked; escape dir 2 at0.03m/s
+Safety escape path unavailable; landing
+landing, reason 17
+NAVIGATE -> LAND
+mission ended, reason 17
+LAND -> IDLE

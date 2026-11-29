@@ -1,0 +1,20 @@
+{
+  "date_local": "2026-11-29",
+  "offline_front_only_tests": {
+    "passed": 11,
+    "failed": 0,
+    "command": "python -m unittest discover -s real/jerry_native_pair/tests -p 'test_front_only.py' -v"
+  },
+  "arm_cf2_build": {
+    "passed": true,
+    "used_existing_identical_jerry_firmware_base": true,
+    "binary_sha256": "0e9740db16436e92e7b7e9f6d5492dbc5f227da9bc887893a0a6b27a3b1d5278",
+    "matches_prior_local_v5_binary": true
+  },
+  "unchanged_control_sources_match_successful_flight_note": true,
+  "shell_syntax_checked": true,
+  "launcher_help_and_identity_help_checked_without_radio": true,
+  "new_flights_or_flashing_performed": false,
+  "fresh_network_clone_performed": false,
+  "original_jerry_source_modified": false
+}

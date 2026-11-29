@@ -1,0 +1,14 @@
+{
+  "name": "native_one_box_3m",
+  "description": "Measured setup to reproduce: one 60cm box centered on the route, near face at x=1.5m. Geometry is plotting metadata only. Jerry original navigator/PID, dSweep=0.3m in both modes.",
+  "start": [0.0, 0.0],
+  "psi0_deg": 0,
+  "waypoints": [],
+  "goal": [3.0, 0.0],
+  "height": 0.3,
+  "fence": [-0.5, 3.8, -1.5, 1.5],
+  "max_time": 120,
+  "hold_time": 2,
+  "obstacles": [{"kind": "box", "name": "Box", "center": [1.8, 0.0], "size": [0.6, 0.6], "height": 0.6}],
+  "nav": {}
+}

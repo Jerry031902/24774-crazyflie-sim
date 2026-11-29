@@ -1,0 +1,24 @@
+{
+  "baseline": "0d2f13821e44772fd0aaf60954062a17d19f2cae",
+  "native_safety_version": 5,
+  "binary": "/home/kelvin/Projects/24774-crazyflie-sim/build/jerry_native_pair/cf2.bin",
+  "binary_sha256": "0e9740db16436e92e7b7e9f6d5492dbc5f227da9bc887893a0a6b27a3b1d5278",
+  "compiled": true,
+  "hardware_flight_validated": false,
+  "original_navigator_byte_identical": true,
+  "off_dSweep_m": 0.3,
+  "height_m": 0.3,
+  "speed_m_s": 0.1,
+  "source_sha256": {
+    "real/jerry_native_pair/firmware/Makefile": "c68c48a86917cba2e41b6711da3c4b14b5def1ac56bea5478327df8d176c867a",
+    "real/jerry_native_pair/firmware/app-config": "a778b8cb9b440dec3cdeede67884d6a5af4f18d78b10e0f6eca155098119ca1b",
+    "real/jerry_native_pair/firmware/Kbuild": "b47bd16d50e1e21e420600d3e04abd8f005207586ae46580e01b6ac509a21ef0",
+    "real/jerry_native_pair/firmware/src/wedgebug_app.c": "222000c711317a6f67cf21f6e0f836bbda76d4fa4c1c4963d78c85c0984518fe",
+    "real/jerry_native_pair/firmware/src/pair_app.inc": "516f68411228054b511e69ba022b0d06979c31997eb4a4d4b0bec3aa1575881b",
+    "real/jerry_native_pair/firmware/src/wedgebug.h": "3aa4c2553b867501b96d94fc59962aa10bd04d543247b4e5fed49181093fff51",
+    "real/jerry_native_pair/firmware/src/front_safety.c": "ba48704e6d19489b6a8ff8e570ba0d5f27e178c95a31be03618e253bf4a988d0",
+    "real/jerry_native_pair/firmware/src/Kbuild": "0892488262e8b5a27f5dcd661be9c6308e5f333dcc1506699a1abdd7305d659f",
+    "real/jerry_native_pair/firmware/src/wedgebug.c": "836eeb8cc799ed4148416df718d00bad7ab3313838fa4fca68f3edb49acc4b84",
+    "real/jerry_native_pair/firmware/src/front_safety.h": "9315654ac3adefaf52582167fe31721f306bffe33291909a6b07df0259852ce7"
+  }
+}

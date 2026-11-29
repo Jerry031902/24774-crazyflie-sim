@@ -1,0 +1,3 @@
+# Offline C tests and plots; not required for the onboard controller.
+numpy>=1.24
+matplotlib>=3.7
