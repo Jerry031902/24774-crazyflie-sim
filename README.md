@@ -3,8 +3,9 @@
 Start with [the complete project / LLM handoff](docs/SAFETY_PROJECT_HANDOFF.md)
 or [the native Safety quick start](real/jerry_native_pair/README.md).
 This branch adds optional onboard forward braking and frame-age protection to
-Jerry's unchanged WedgeBug navigator. It includes a successful v5 single-box
-flight and an earlier OFF reference; wind and fault-flight goals remain pending.
+Jerry's unchanged WedgeBug navigator. It includes clean OFF/ON flights, three expected frozen-input landings, and fan
+trials with all incomplete attempts retained. The fan OFF-collision / ON-success
+contrast remains unobserved.
 
 ---
 

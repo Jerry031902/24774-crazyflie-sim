@@ -1,0 +1,171 @@
+{
+  "date": "2026-11-29",
+  "firmware_version": 5,
+  "flights": [
+    {
+      "mode": "off",
+      "repetition": 1,
+      "source": "20261129T222912Z_wedgebug_native_fan_off_r1",
+      "navigation_s": 71.0,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10259337319972012,
+      "safety_brake_count": 0,
+      "safety_scan_handoff_count": 0,
+      "sweeps": 1,
+      "navigation_hits": 1,
+      "first_scan_front_reading_m": 0.274,
+      "min_valid_horizontal_ranger_m": 0.043,
+      "min_valid_front_ranger_m": 0.218,
+      "min_valid_side_ranger_m": 0.162,
+      "min_valid_left_ranger_m": 0.855,
+      "min_valid_right_ranger_m": 0.162,
+      "front_no_return_fraction_before_first_scan": 0.8422131147540983,
+      "mean_estimated_horizontal_speed_m_s": 0.09274133277286924,
+      "initial_logged_battery_v": 4.11202335357666,
+      "min_navigation_battery_v": 3.5630500316619873,
+      "telemetry_errors": 0,
+      "handoffs": []
+    },
+    {
+      "mode": "on",
+      "repetition": 1,
+      "source": "20261129T223843Z_wedgebug_native_fan_on_r1",
+      "navigation_s": 58.1,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10153540425787234,
+      "safety_brake_count": 1,
+      "safety_scan_handoff_count": 1,
+      "sweeps": 1,
+      "navigation_hits": 1,
+      "first_scan_front_reading_m": 0.445,
+      "min_valid_horizontal_ranger_m": 0.059,
+      "min_valid_front_ranger_m": 0.274,
+      "min_valid_side_ranger_m": 0.059,
+      "min_valid_left_ranger_m": 0.387,
+      "min_valid_right_ranger_m": 0.059,
+      "front_no_return_fraction_before_first_scan": 0.8814180929095354,
+      "mean_estimated_horizontal_speed_m_s": 0.09307706839550287,
+      "initial_logged_battery_v": 4.048680305480957,
+      "min_navigation_battery_v": 3.526099681854248,
+      "telemetry_errors": 0,
+      "handoffs": [
+        {
+          "time_s": 16.445,
+          "x_m": 0.9988342523574829,
+          "y_m": 0.06048078089952469,
+          "front_m": 0.4449999928474426,
+          "stop_requirement_m": 0.4597741365432739
+        }
+      ]
+    },
+    {
+      "mode": "off",
+      "repetition": 2,
+      "source": "20261129T225020Z_wedgebug_native_fan_off_r2",
+      "navigation_s": 73.0,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10062492044349759,
+      "safety_brake_count": 0,
+      "safety_scan_handoff_count": 0,
+      "sweeps": 2,
+      "navigation_hits": 2,
+      "first_scan_front_reading_m": 0.32,
+      "min_valid_horizontal_ranger_m": 0.216,
+      "min_valid_front_ranger_m": 0.216,
+      "min_valid_side_ranger_m": 0.238,
+      "min_valid_left_ranger_m": 0.238,
+      "min_valid_right_ranger_m": 2.732,
+      "front_no_return_fraction_before_first_scan": 0.8874172185430463,
+      "mean_estimated_horizontal_speed_m_s": 0.08511046753817252,
+      "initial_logged_battery_v": 4.080351829528809,
+      "min_navigation_battery_v": 3.5366568565368652,
+      "telemetry_errors": 0,
+      "handoffs": []
+    },
+    {
+      "mode": "on",
+      "repetition": 2,
+      "source": "20261129T225839Z_wedgebug_native_fan_on_r2",
+      "navigation_s": 95.6,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10066459869772484,
+      "safety_brake_count": 1,
+      "safety_scan_handoff_count": 1,
+      "sweeps": 2,
+      "navigation_hits": 2,
+      "first_scan_front_reading_m": 0.402,
+      "min_valid_horizontal_ranger_m": 0.112,
+      "min_valid_front_ranger_m": 0.167,
+      "min_valid_side_ranger_m": 0.112,
+      "min_valid_left_ranger_m": 0.112,
+      "min_valid_right_ranger_m": 2.436,
+      "front_no_return_fraction_before_first_scan": 0.8773466833541927,
+      "mean_estimated_horizontal_speed_m_s": 0.08434027604475651,
+      "initial_logged_battery_v": 4.043401718139648,
+      "min_navigation_battery_v": 3.462756633758545,
+      "telemetry_errors": 0,
+      "handoffs": [
+        {
+          "time_s": 16.044,
+          "x_m": 1.0177651643753052,
+          "y_m": 0.0586555041372776,
+          "front_m": 0.4020000100135803,
+          "stop_requirement_m": 0.41290032863616943
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "off": {
+      "n": 2,
+      "completed": 2,
+      "observed_collisions": 0,
+      "external_interventions": 0,
+      "navigation_mean_s": 72.0,
+      "navigation_sample_std_s": 1.4142135623730951,
+      "first_scan_front_mean_m": 0.29700000000000004
+    },
+    "on": {
+      "n": 2,
+      "completed": 2,
+      "observed_collisions": 0,
+      "external_interventions": 0,
+      "navigation_mean_s": 76.85,
+      "navigation_sample_std_s": 26.51650429449553,
+      "first_scan_front_mean_m": 0.4235
+    },
+    "on_minus_off_mean_percent": 6.736111111111098
+  },
+  "scope": "Four completed fan-disturbance flights selected from supplied attachments; user reports no contact/manual intervention. Paths are mission-frame EKF estimates, not external ground truth. Box center(1.8,0), size(.6,.6) and fence are nominal metadata. Ranger minimum is a sensor reading, not geometric clearance. No smoothing, trajectory fitting or origin translation applied.",
+  "excluded_attempts": [
+    {
+      "source": "20261129T223743Z_wedgebug_native_fan_on_r1",
+      "status": "ended",
+      "reason": "Estimated fence violation during SETTLE, reason10, before NAVIGATE. Retained separately; included in overall attempt counts, not in completed-navigation means."
+    }
+  ],
+  "conclusion": "Two completed flights per mode; ON was faster in R1 but slower in R2. Earlier first scan with ON repeats, but faster completion and increased side clearance are not established. One additional ON flight ended before navigation and is retained. Fan setting is qualitative; airspeed was not recorded.",
+  "attempts": {
+    "off": {
+      "started": 2,
+      "completed": 2
+    },
+    "on": {
+      "started": 3,
+      "completed": 2,
+      "pre_navigation_fence_landings": 1
+    }
+  }
+}

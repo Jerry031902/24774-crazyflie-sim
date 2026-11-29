@@ -1,0 +1,21 @@
+start (0.0, 0.0) heading 0.0 deg, 1 target(s), height 0.30 m
+IDLE -> PREFLIGHT
+PREFLIGHT -> TAKEOFF
+TAKEOFF -> SETTLE
+SETTLE -> NAVIGATE
+Safety front stop; original Jerry scan requested
+sweep 1: round the right
+left wall at (1.13, -0.23)
+hit obstacle at (1.27, -0.26), target 0
+sweep 2: round the right
+left wall at (1.68, -0.97)
+hit obstacle at (1.95, -0.53), target 0
+left wall at (2.32, -0.83)
+reached target 0 at (2.94, -0.07), t 95.6 s
+navigation done in 95.6 s: 1 reached, 0 unreachable
+NAVIGATE -> ARRIVE
+ARRIVE -> HOLD
+landing, reason 1
+HOLD -> LAND
+mission ended, reason 1
+LAND -> IDLE

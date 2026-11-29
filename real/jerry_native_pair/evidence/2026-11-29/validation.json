@@ -16,5 +16,22 @@
   "launcher_help_and_identity_help_checked_without_radio": true,
   "new_flights_or_flashing_performed": false,
   "fresh_network_clone_performed": false,
-  "original_jerry_source_modified": false
+  "original_jerry_source_modified": false,
+  "offline_campaign_reporting_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "all_native_python_tests": {
+    "passed": 15,
+    "failed": 0,
+    "command": "python -m unittest discover -s real/jerry_native_pair/tests -p 'test_*.py' -v"
+  },
+  "original_jerry_scenarios": {
+    "passed": 13,
+    "failed": 0,
+    "command": "make -C apps/wedgebug/test"
+  },
+  "arm_build_not_repeated_because_firmware_unchanged": true,
+  "campaign_records": 24,
+  "full_raw_records": 18
 }

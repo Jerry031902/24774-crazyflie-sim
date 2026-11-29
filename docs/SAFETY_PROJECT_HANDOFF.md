@@ -1,12 +1,12 @@
 # Crazyflie WedgeBug + Safety Layer：專案狀態與 LLM 開發交接
 
-更新日期：2026-11-29，美東時間。本文以 **v5 單箱 ON 實飛完成後**的狀態為準。
+更新日期：2026-11-29，美東時間。本文已納入當日晚間的無風三輪、資料凍結與風扇實飛紀錄。
 用途：讓組員、老師或新的 LLM 在不讀完整聊天紀錄的情況下，了解設計、證據、限制與接續工作。
 
 > **接手摘要**：目前的正式實機路徑是 Jerry 機載 WedgeBug + 可開關的機載前向規則式 Safety v5。
 > OFF 不走 Safety 過濾；ON 在原導航輸出送入既有控制器前限制正向速度。
-> 已有一筆 v5 無風單箱 ON 完成證據：約63.9秒、一次介入並交回原掃描。
-> 較早 OFF 約67.6秒完成，但不是同一版韌體的重複配對。抗風優勢與故障資料降落尚未有本版實飛成功證據。
+> 同版v5無風三次完成／模式：OFF平均64.055秒，ON平均65.126秒，約+1.67%；另保留一次ON啟動確認錯誤。
+> 三次輸入凍結都觸發stale reason3與reason17降落。風扇完成試飛OFF／ON各兩次，另一次ON在SETTLE估測越界降落；尚未出現OFF撞、ON過的對照。
 > v5 不是 CBF，也不包含早先模擬的四向退離與位置 HOLD。
 
 ## 1. 專案目標與不可改掉的比較定義
@@ -220,27 +220,32 @@ age=t_{now}-t_{last\,consumed\,frame};\quad age>0.35s\Rightarrow\text{零命令�
 
 ## 6. 最新實飛證據與可以說到哪裡
 
-證據在 `real/jerry_native_pair/evidence/2026-11-29/`。原CSV、meta、console保留，不修改原始數值。
+證據在 `real/jerry_native_pair/evidence/2026-11-29/`；目前campaign涵蓋24次歷史meta與全部16次v5嘗試。
+完整逐次總表見 [CAMPAIGN_RESULTS.md](../real/jerry_native_pair/evidence/2026-11-29/campaign/CAMPAIGN_RESULTS.md)。
 
-| 紀錄UTC名稱 | 模式／版本 | 結果 | 導航時間 |
-|---|---|---|---:|
-| 20261129T201759Z_wedgebug_native_off_r1 | 初版機載韌體、OFF | completed；reason1；reached1 | 67.633s |
-| 20261129T211806Z_wedgebug_native_on_r1 | v5、ON | completed；reason1；reached1；一次Safety事件、一次掃描請求 | 63.897s |
+| 條件 | OFF | ON | 時間／結果 |
+|---|---|---|---|
+| v5無風正式三輪 | 3次完成／3次 | 3次完成／4次嘗試 | 完成者平均64.055 vs65.126秒，ON約+1.67% |
+| v5資料凍結 | 未做這批OFF | 3次指定保護降落／3次 | stale reason3、age約.36s，reason17降落 |
+| v5風扇 rear_low_fixed | 2次完成／2次 | 2次完成／3次嘗試 | 完成者平均71.987 vs76.760秒，ON約+6.63% |
 
-時間以同一runner的NAVIGATE→ARRIVE主機事件相減；機載console也報約63.9秒完成。
-ON相對早先OFF約-5.52%。最新ON首次被100ms日誌記到的介入約導航13.38秒：front=.428m、當時r_stop≈.437m。
-這個值大於名義.1m/s的.414m，是因規則使用當時估測速度，不是固定巡航指令。
+無風ON另一次紀錄為 `20261129T214535Z...`：主機回報未確認到start被app接收，但console出現TAKEOFF。
+該筆資料不完整，不能當作成功，也不能直接說飛機全程在地面。之後有保留重試成功紀錄。
+風扇ON另一次 `20261129T223743Z...` 在SETTLE、尚未NAVIGATE時以reason10估測邊界違反降落。
 
-![初步OFF與v5 ON比較](../real/jerry_native_pair/evidence/2026-11-29/analysis/off_v5_on.png)
+上述時間都是主機NAVIGATE→ARRIVE事件；較早本機分析用console四捨五入時間，平均數略有差異，不能混用。
+平均相近不表示每次都相近：無風R3 ON=78.400秒、OFF=69.176秒；有風ON的兩次完成時間也相差甚大。
+不得只挑較快的ON。失敗／未完成嘗試不進完成時間平均，但必須同時報告完整嘗試數。
 
-支持的說法：這一筆v5 ON成功完成單箱任務，Safety介入後能交回Jerry；與較早OFF完成時間相近。
+![最新完整測試總覽](../real/jerry_native_pair/evidence/2026-11-29/campaign/campaign.png)
 
-仍不能說：
+較早首次v5 ON `20261129T211806Z...` 約63.897秒完成、一次介入；先前初版OFF約67.633秒。
+這組探索比較仍保留在 `analysis/`，不混入正式三輪，不以效能選樣。首次ON被100ms日誌記到的介入約導航13.38秒：front=.428m、當時r_stop≈.437m。
 
-- 已證明所有正常任務不受影響，或ON普遍比OFF快。現在只有一筆v5成功，且OFF來自較早build。
-- 已完成同一binary、相同條件的三次配對；需補v5 OFF與重複試驗。
-- 已證明無碰撞或12cm真實間距。`completed`是機載任務結果，沒有獨立接觸／外部ground truth欄位。
-- 已通過有風或故障資料的實飛；這兩類native v5結果尚未提供。
+目前支持：同版無風三輪完成時間平均相近，指定過期資料能三次觸發降落；低風量完成試驗OFF／ON都能導航。
+目前不支持：有風OFF碰撞但ON成功、ON普遍更快、真實機體間距保證或所有壞資料都能辨識。
+先前本機分析註記操作者回報完成的無風／風扇試飛無接觸及人工介入；來源另存 `reported_observations/`。
+這是人工回報，與機載completed或外部ground truth證據不同；原始遙測本身不能獨立判定接觸。
 
 ### 6.1 成品與來源身份
 
@@ -276,10 +281,10 @@ console沒有細分escape哪個子條件失敗；方向對齊等只是需離線�
 
 ### Stage A：無風、固定箱子，先確認不妨礙導航
 
-理由：沒有名義任務基準，就無法把有風的差異歸因於Safety。
+理由：沒有名義任務基準，就無法把有風的差異歸因於Safety。這階段目前已取得三次完成／模式，另保留一次ON啟動確認錯誤。
 
 - 同一個v5 firmware只切enable；相同起終點、箱子、估測、導航/PID與速度。
-- 先補同build OFF；若穩定，再每個模式三次，交錯OFF/ON順序並記錄電池及布置。
+- 已補同build OFF／ON三輪；目前先檢視各輪差異與一次啟動確認錯誤，不需為湊成功率立即重飛。後續新增試驗仍交錯OFF/ON並記錄電池及布置。
 - 指標：到達、任務時間、人工中止／接觸、介入次數與交接是否成功。
 - 時間差使用每對ON相對OFF及整體差異；不能挑最好的一次。預先固定「相近」的門檻。
 - 不以估測軌跡當真實最小間距；有外部影片／量測才另外報告。
@@ -287,6 +292,9 @@ console沒有細分escape哪個子條件失敗；方向對齊等只是需離線�
 ### Stage B：固定箱子、固定持續風，再測擾動保護
 
 理由：想證明同一導航在擾動下餘裕不足，而Safety利用目前速度提前限制命令。
+
+目前已完成固定低風量的OFF兩次、ON兩次導航，另保留一次ON導航前的估測越界降落。
+沒有出現OFF碰撞對照；下一步應先分析風量、估測與啟動異常，不能把相同低速試飛反覆重跑當成新證據。
 
 - 風扇固定在起點後方，沿世界／任務+X吹；OFF/ON位置、檔位與時段相同，不追著轉彎機體改方向。
 - 先記錄空場在該風況的實際速度／制動反應，再回單箱比較。
@@ -297,6 +305,8 @@ console沒有細分escape哪個子條件失敗；方向對齊等只是需離線�
 - 外部中止、接觸、持續停住與任務超時都分別記錄，不能一律算成碰撞，也不能把不動當完成。
 
 ### Stage C：故意壞資料，驗證watchdog的指定故障範圍
+
+已取得三次v5實飛：均記錄stale reason3、age約.36s，並以reason17降落／結束。這是指定過期故障的保護成功，不是任務到達成功。
 
 理由：把資料新鮮度保護與距離煞車分開驗證，保持因果單純。
 
@@ -320,8 +330,10 @@ real/.venv/bin/python -m pip install -r real/requirements.txt
 real/.venv/bin/python -m pip install -r real/jerry_native_pair/requirements-analysis.txt
 
 # gcc離線測試與原始紀錄分析，完全不連線
-real/.venv/bin/python -m unittest discover -s real/jerry_native_pair/tests -p 'test_front_only.py' -v
+real/.venv/bin/python -m unittest discover -s real/jerry_native_pair/tests -p 'test_*.py' -v
+make -C apps/wedgebug/test
 real/.venv/bin/python real/jerry_native_pair/analyze_recorded_pair.py
+real/.venv/bin/python real/jerry_native_pair/analyze_campaign.py
 
 # ARM GCC工具鏈需先安裝；初始化submodules，然後只編譯
 git submodule update --init --recursive
@@ -361,15 +373,16 @@ bash real/jerry_native_pair.sh freeze-on 1
 ## 9. 離線測試、圖與原始證據
 
 目前11項C harness測試通過：原導航／起飛／sendHover／guards不變、OFF繞過、前向停止、vy/yaw保留、原SWEEP_STOP交接、no-return、過期、freeze及速度相關門檻等。
-這些是功能／回歸檢查，不是完整閉迴路PID、真實EKF或風扇實驗。
+另新增4項報表測試，確認reason17本身不被誤認為保護成功、非正常結束不計完成，以及重試失敗不被遺漏。共15項Python測試。這些是功能／回歸檢查，不代替實飛。
+原Jerry的`make -C apps/wedgebug/test`另有13個既有情境，本次也全部通過。
 
 分享的證據包括：
 
 - 初版native OFF完成：全部原CSV、meta與console。
 - v5 ON完成：全部原CSV、meta與console。
 - v4 ON未完成：全部原CSV、meta與console，避免只保存成功案例。
-- 全部九次native飛行的meta歷史快照。
-- 本機v5 build manifest、OFF／ON分析JSON與圖。
+- 全部24次native嘗試的meta歷史快照，以及16次v5嘗試的完整raw（包含未完成／重試）；保留原早期OFF與v4失敗raw，共18組。
+- 本機v5 build manifest、早期探索配對與目前campaign分析JSON／表格／圖；先前分析中的操作者無接觸回報另存reported_observations並標示來源。
 
 分析使用機載估測；不繪製未驗證箱子當真實地圖、不補造碰撞標記、不把32766/32767畫成精確距離。
 原始資料hash可由分析summary核對；Git屬性保留evidence原始換行，避免clone後hash改變。
@@ -450,7 +463,7 @@ v=0、D折點、取樣／延遲／模型不確定、實際速度飽和與有限�
 
 ## 12. GitHub應包含與排除什麼
 
-**這次包含**：正式native v5來源、可攜launcher／build、必要callback輔助、11項離線測試、唯讀分析、少量代表性raw、歷史meta、manifest、圖與本交接。
+**這次包含**：正式native v5來源、可攜launcher／build、必要callback輔助、15項離線測試、唯讀分析、少量代表性raw、歷史meta、manifest、圖與本交接。
 以獨立`codex/native-safety-v5-handoff`分支分享，不直接改Jerry的`jerry`／`master`。
 
 **不包含**：venv、TOC cache、整個build/worktree、韌體bin/elf/object、core dump、全部重複飛行資料、原始影片、舊host控制入口、未整理完的CBF／Matlab／Isaac修改。
@@ -463,12 +476,12 @@ v=0、D折點、取樣／延遲／模型不確定、實際速度飽和與有限�
 
 1. 先讀本文件，再讀`pair_app.inc`、`front_safety.c`、launcher及最新v5成功meta；不要從歷史聊天推測目前參數。
 2. 對照build manifest與來源hash，區分已飛過的來源、新修改與編譯成品。不要只看Git firmware revision。
-3. 先重現11項離線測試及既有圖，不連線、不燒錄、不自行起飛。
-4. 目前控制碼不需因為舊v2–v4失敗再重改；先補同v5 OFF與有記錄的名義配對，確認現在的成功可重複。
+3. 先重現15項離線測試及既有圖，不連線、不燒錄、不自行起飛。
+4. 目前控制碼不需因為舊v2–v4失敗再重改；先讀完已完成的三輪名義配對、三次凍結與風扇全部嘗試，勿把已做過的試驗當未做。
 5. 依序處理風與資料凍結，只做能回答目標的實驗。任何高速介面／CBF新控制律都另版本化，先模擬再實飛。
 6. 不修改`apps/wedgebug`基準、不把任務改成主機控制、不新增主機共用飛行中止檢查。
 7. 不用放寬門檻把失敗改成成功；保留舊判準與原始資料，解釋設計改變。
 8. 明確區分到達、接觸、人工中止、故障降落、HOLD超時與估測誤差；不以completed自動推論無碰撞。
 9. 若研究碼不在此分支，先說明缺少的來源與整合範圍，不要假裝舊模擬已驗證現行v5。
 
-**最合理的下一個里程碑**：同版v5的無風OFF／ON任務可重複且時間相近；指定frame凍結能按設計降落；之後才建立有風額外保護的受控對照。這三件完成前，不宣稱已證明Safety在所有情況都必要或CBF已可上機。
+**下一個里程碑**：目前無風三輪時間平均相近、三次指定frame凍結降落已有證據；接著釐清ON啟動／SETTLE異常，並在相同v5架構的模擬中設計可解釋的風擾動對照。現有低風量試驗沒有出現OFF碰撞，不要改寫成已證明抗風防撞優勢，也不宣稱CBF已可上機。
