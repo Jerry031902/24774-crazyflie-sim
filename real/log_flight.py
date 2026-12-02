@@ -14,6 +14,7 @@ import json
 import math
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import threading
@@ -23,6 +24,8 @@ from datetime import datetime, timezone
 import cflib.crtp
 from cflib.crazyflie import Crazyflie
 from cflib.crazyflie.log import LogConfig, LogTocElement
+from cflib.crazyflie.toc import CMD_TOC_INFO, CMD_TOC_INFO_V2, TOC_CHANNEL
+from cflib.crtp.crtpstack import CRTPPort
 
 REAL_DIR = Path(__file__).resolve().parent
 DEFAULT_URI = "radio://0/80/2M/E7E7E7E701"
@@ -74,6 +77,22 @@ LIGHTHOUSE_LOG_BLOCK = {"lighthouse": [
     "lighthouse.bsReceive", "lighthouse.bsActive", "lighthouse.bsGeoVal",
     "lighthouse.bsCalVal", "lighthouse.bsCalCon",
 ]}
+# The nine native hlqr entries need 27 bytes. Keep loop timing in a slower block.
+# The final controller references below update for both PID and LQR.
+ATTITUDE_COMMANDS = ("controller.roll", "controller.pitch")
+HORIZONTAL_LOG_BLOCKS = {
+    "hlqr": ["hlqr.enabled", "hlqr.mode", "hlqr.saturated", "hlqr.rollRef",
+             "hlqr.pitchRef", "hlqr.updates"],
+    "hlqr_timing": ["hlqr.dtUs", "hlqr.execUs", "hlqr.maxExecUs"],
+}
+MIN_LOG_PERIOD_MS = {
+    "hlqr": 20,
+    "status": 50,
+    "ranger": 100,
+    "lighthouse": 100,
+    "hlqr_timing": 100,
+}
+PID_LIMITS = ("posCtlPid.rLimit", "posCtlPid.pLimit")
 UNITS = {
     "gyro.*": "body deg/s, calibrated and filtered",
     "acc.*": "body Gs, calibrated/aligned and filtered; includes gravity at rest",
@@ -141,7 +160,7 @@ class FlightOrigin:
         forward = dx * math.cos(yaw) + dy * math.sin(yaw)
         lateral = -dx * math.sin(yaw) + dy * math.cos(yaw)
         up = data["stateEstimate.z"] - self.z_m
-        if not (-FENCE_XY_MARGIN_M <= forward <= distance + FENCE_XY_MARGIN_M
+        if not (min(0.0, distance) - FENCE_XY_MARGIN_M <= forward <= max(0.0, distance) + FENCE_XY_MARGIN_M
                 and abs(lateral) <= FENCE_XY_MARGIN_M
                 and -FENCE_Z_MARGIN_M <= up <= height + FENCE_Z_MARGIN_M):
             raise LoggingError(f"Lighthouse geofence exceeded (forward={forward:.3f}, "
@@ -204,7 +223,7 @@ class Recorder:
     """Serialize callbacks/close with a lock; fail on missing/stale/erroring blocks."""
 
     def __init__(self, cf, directory, period_ms, origin=None, clock=time.monotonic, ranger=False,
-                 nis=False, lighthouse=False):
+                 nis=False, lighthouse=False, horizontal=None, step=False):
         self.cf, self.directory, self.clock = cf, Path(directory), clock
         self.origin = clock() if origin is None else origin
         self.period_ms = period_ms
@@ -213,6 +232,10 @@ class Recorder:
             self.log_blocks.update(NIS_LOG_BLOCK)
         if lighthouse:
             self.log_blocks.update(LIGHTHOUSE_LOG_BLOCK)
+        if step or horizontal is not None:
+            self.log_blocks["attitude"] = [*LOG_BLOCKS["attitude"], *ATTITUDE_COMMANDS]
+        if horizontal is not None:
+            self.log_blocks.update(HORIZONTAL_LOG_BLOCKS)
         self.origin_window = None
         self.position_guard = None
         self.lighthouse_watch = None
@@ -227,8 +250,7 @@ class Recorder:
     def start(self):
         # Validate ALL TOC entries and open files before starting any block.
         for name, variables in self.log_blocks.items():
-            period = (max(100, self.period_ms) if name in ("ranger", "lighthouse") else
-                      max(50, self.period_ms) if name == "status" else self.period_ms)
+            period = max(self.period_ms, MIN_LOG_PERIOD_MS.get(name, 0))
             config = LogConfig(name=name, period_in_ms=period)
             for variable in variables:
                 config.add_variable(variable)
@@ -428,7 +450,7 @@ def wait_for(predicate, timeout, description, check=lambda: None):
         time.sleep(0.02)
 
 
-def connect(cf, uri):
+def connect(cf, uri, toc_crc=None):
     """Bound connection/TOC/parameter waits, without a blocking SyncCrazyflie enter."""
     connected, failed = threading.Event(), []
     def on_connected(*_):
@@ -438,8 +460,20 @@ def connect(cf, uri):
     def check():
         if failed:
             raise ConnectionError(failed[0])
+    def on_info(packet):
+        # cflib already requests these CRCs, including when its TOC cache hits.
+        ports = {CRTPPort.PARAM: "PARAM", CRTPPort.LOGGING: "LOG"}
+        if packet.channel != TOC_CHANNEL or packet.port not in ports or not packet.data:
+            return
+        offset = {CMD_TOC_INFO: 2, CMD_TOC_INFO_V2: 3}.get(packet.data[0])
+        if offset is not None and len(packet.data) >= offset + 4:
+            crc, = struct.unpack_from("<I", packet.data, offset)
+            toc_crc[ports[packet.port]] = f"{crc:08x}"
+
     cf.connected.add_callback(on_connected)
     cf.connection_failed.add_callback(on_failed)
+    if toc_crc is not None:
+        cf.packet_received.add_callback(on_info)
     try:
         cf.open_link(uri)
         wait_for(connected.is_set, CONNECT_TIMEOUT_S, "Connection/TOC timeout", check)
@@ -447,6 +481,8 @@ def connect(cf, uri):
     finally:
         cf.connected.remove_callback(on_connected)
         cf.connection_failed.remove_callback(on_failed)
+        if toc_crc is not None:
+            cf.packet_received.remove_callback(on_info)
 
 
 def set_confirmed(cf, name, value):
@@ -467,28 +503,115 @@ def parameter_snapshot(cf):
     return {group: dict(values) for group, values in cf.param.values.items()}
 
 
-def read_motion_disable(cf):
+def read_device_param(cf, name, convert):
     """Request a fresh device read. cflib get_value() alone just returns the cache."""
     received = threading.Event()
     replies = []
     def updated(_, value):
-        replies.append(int(value))
+        replies.append(value)
         received.set()
-    cf.param.add_update_callback(group="motion", name="disable", cb=updated)
+    group, key = name.split(".")
+    cf.param.add_update_callback(group=group, name=key, cb=updated)
     try:
-        cf.param.request_param_update("motion.disable")
-        wait_for(received.is_set, 3, "Read-back timeout: motion.disable")
-        return replies[-1]
+        cf.param.request_param_update(name)
+        wait_for(received.is_set, 3, f"Read-back timeout: {name}")
+        actual = convert(replies[-1])
+        if not math.isfinite(actual):
+            raise LoggingError(f"Nonfinite read-back from {name}")
+        return actual
     finally:
-        cf.param.remove_update_callback(group="motion", name="disable", cb=updated)
+        cf.param.remove_update_callback(group=group, name=key, cb=updated)
+
+
+def read_motion_disable(cf):
+    return read_device_param(cf, "motion.disable", int)
+
+
+def write_and_read(cf, name, value, convert):
+    set_confirmed(cf, name, value)
+    actual = read_device_param(cf, name, convert)
+    if actual != value:
+        raise LoggingError(f"{name} requested {value}, device read-back {actual}")
+    return actual
 
 
 def write_motion_disable(cf, value):
-    set_confirmed(cf, "motion.disable", value)
-    actual = read_motion_disable(cf)
-    if actual != value:
-        raise LoggingError(f"motion.disable requested {value}, device read-back {actual}")
-    return actual
+    return write_and_read(cf, "motion.disable", value, int)
+
+
+def horizontal_toc(cf, args):
+    # Both actual PID limits are needed for interpreting step saturation, even
+    # when the user requests no change. Check all names before any PARAM write.
+    required = list(PID_LIMITS)
+    logs = []
+    if args.horizontal is not None:
+        required.append("hlqr.enable")
+        logs = [*ATTITUDE_COMMANDS, *(name for variables in HORIZONTAL_LOG_BLOCKS.values() for name in variables)]
+    missing = [f"PARAM {n}" for n in required if cf.param.toc.get_element_by_complete_name(n) is None]
+    missing += [f"LOG {n}" for n in logs if cf.log.toc.get_element_by_complete_name(n) is None]
+    if missing:
+        raise LoggingError("Horizontal setup missing device TOC fields: " + ", ".join(missing))
+
+    # Fingerprint the complete downloaded tables, independent of dictionary order.
+    # Include the native ID and type, plus PARAM access. No additional radio traffic.
+    entries = sorted((kind, f"{group}.{name}", e.ident, e.ctype, e.access if kind == "PARAM" else None)
+                     for kind, toc in (("PARAM", cf.param.toc), ("LOG", cf.log.toc))
+                     for group, variables in toc.toc.items() for name, e in variables.items())
+    payload = json.dumps(entries, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+class HorizontalSettings:
+    """Temporary RAM settings. Record a rollback before sending each write."""
+
+    def __init__(self, cf, mode, limit):
+        self.cf = cf
+        requested = dict.fromkeys(PID_LIMITS, limit)
+        self.restore = {}
+        if mode is not None:
+            requested["hlqr.enable"] = int(mode == "lqr")
+            # A prior session may already have left LQR enabled. Even an abort
+            # during initial reads must attempt to return to stock PID.
+            self.restore["hlqr.enable"] = 0
+        self.fields = {n: dict(before=None, requested=v, active_readback=None, after_readback=None)
+                       for n, v in requested.items()}
+        self.meta = {"mode": mode, "lqr_limit_deg": 10.0, "parameters": self.fields}
+
+    def read_before(self):
+        # Read both independent PID limits before changing either one.
+        for name, field in self.fields.items():
+            original = read_device_param(self.cf, name, int if name == "hlqr.enable" else float)
+            field["before"] = original
+            if field["requested"] is None:
+                field["active_readback"] = original
+
+    def apply(self):
+        # Set the limits before enabling LQR; restore stock PID first at cleanup.
+        for name in (*PID_LIMITS, "hlqr.enable"):
+            field = self.fields.get(name)
+            if field and field["requested"] is not None:
+                self.restore[name] = 0 if name == "hlqr.enable" else field["before"]
+                field["active_readback"] = write_and_read(
+                    self.cf, name, field["requested"], int if name == "hlqr.enable" else float)
+
+    def finish(self):
+        errors = []
+        for name in ("hlqr.enable", *PID_LIMITS):
+            if name not in self.fields:
+                continue
+            field = self.fields[name]
+            convert = int if name == "hlqr.enable" else float
+            try:
+                if not self.cf.is_connected():
+                    raise ConnectionError("link lost")
+                if name in self.restore:
+                    field["after_readback"] = write_and_read(self.cf, name, self.restore[name], convert)
+                else:
+                    field["after_readback"] = read_device_param(self.cf, name, convert)
+            except BaseException as error:
+                field["restore_error"] = f"{type(error).__name__}: {error}"
+                errors.append((name, error))
+        return errors
 
 
 def lighthouse_setup(cf, parameters, args, log_blocks):
@@ -609,11 +732,18 @@ class PositionFlight:
                 except BaseException as error:
                     self.cleanup_errors.append(f"stop/disarm: {type(error).__name__}: {error}")
 
-    def run(self, height, duration, shuttle=None, speed=SHUTTLE_SPEED_M_S):
+    def run(self, height, duration, shuttle=None, speed=SHUTTLE_SPEED_M_S, step=None):
         completed = False
+        trajectory = step or shuttle
+        def check_position(data):
+            distance = trajectory[0] if trajectory else 0.0
+            self.origin.check_fence(data, distance, height)
         if self.lighthouse:
-            length = shuttle[0] if shuttle else 0.0
-            self.recorder.watch_lighthouse_flight(lambda d: self.origin.check_fence(d, length, height))
+            self.recorder.watch_lighthouse_flight(check_position)
+        elif step:
+            with self.recorder.lock:
+                check_position(self.recorder.latest())
+                self.recorder.position_guard = check_position
         try:
             self.arm_attempted = True  # Set BEFORE the request, including exceptions in that request.
             self.cf.supervisor.send_arming_request(True)
@@ -632,9 +762,13 @@ class PositionFlight:
                     self.stream(leg_s, lambda _: height, "shuttle_back",
                                 forward_at=lambda t: 0.0 if t >= leg_s else distance - t * speed)
                     self.stream(TURN_HOLD_S, lambda _: height, "hold_home")
-            if duration:
+            if step:
+                distance, hold = step
+                self.stream(hold, lambda _: height, "step_out", forward_at=lambda _: distance)
+                self.stream(hold, lambda _: height, "step_back", forward_at=lambda _: 0.0)
+            elif duration:
                 self.stream(duration, lambda _: height, "hover")
-            if self.lighthouse:
+            if self.lighthouse or step:
                 # A fault during normal descent also enters the land-in-place cleanup below.
                 self.land(monitor=True)
             completed = True
@@ -642,7 +776,7 @@ class PositionFlight:
             if self.arm_attempted:
                 try:
                     # Abort where the aircraft is. With stale logging, hold the last command XY.
-                    if self.lighthouse and not completed and self.z > 0:
+                    if (self.lighthouse or step) and not completed and self.z > 0:
                         pose = self.recorder.fresh_position()
                         if pose:
                             self.x, self.y = pose["stateEstimate.x"], pose["stateEstimate.y"]
@@ -656,6 +790,9 @@ class PositionFlight:
                     self.stop_and_disarm()
             if self.lighthouse:
                 self.recorder.watch_lighthouse_flight(None)
+            elif step:
+                with self.recorder.lock:
+                    self.recorder.position_guard = None
         if completed and self.cleanup_errors:
             raise RuntimeError("Flight cleanup failed: " + "; ".join(self.cleanup_errors))
 
@@ -671,11 +808,40 @@ def parse_shuttle(value):
     return distance, trips
 
 
+def parse_step(value):
+    try:
+        parts = value.split(",")
+        if len(parts) not in (1, 2):
+            raise ValueError
+        distance = float(parts[0])
+        hold = float(parts[1]) if len(parts) == 2 else 5.0
+        if not (0 < abs(distance) <= 1.5 and 0 < hold <= MAX_DURATION_S):
+            raise ValueError
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"--step expects DIST[,HOLD], 0 < |DIST| <= 1.5 m and 0 < HOLD <= {MAX_DURATION_S:g} s") from None
+    return distance, hold
+
+
+def pid_limit(value):
+    try:
+        number = float(value)
+        if not 0 < number <= 30:
+            raise ValueError
+        # Compare the exact float32 that the device can acknowledge.
+        rounded = struct.unpack("<f", struct.pack("<f", number))[0]
+        if rounded == 0:
+            raise ValueError
+        return rounded
+    except ValueError:
+        raise argparse.ArgumentTypeError("--pid-limit-deg requires 0 < N <= 30 (float32)") from None
+
+
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--name", required=True)
     p.add_argument("--duration", type=float, default=30,
-                   help="Static or steady-hover seconds, excluding ramps/settle; may be 0 with --shuttle")
+                   help="Static or hover seconds; may be 0 with --shuttle. --step uses its own holds")
     p.add_argument("--height", type=float, default=0, help="0: log only; 0.1..1.0 m: fly from floor")
     p.add_argument("--known-height-m", type=float, help="Tape-measured floor-to-ToF-sensor height, static runs only")
     p.add_argument("--period", type=int, default=10, help="Log ms, multiple of 10; status uses at least 50 ms")
@@ -686,20 +852,27 @@ def parse_args(argv=None):
     p.add_argument("--nis", action="store_true", help="Also record flow NIS, gate states and counters at --period")
     p.add_argument("--lighthouse", action="store_true",
                    help="Use a two-station Lighthouse reference and temporarily disable onboard Flow fusion")
-    p.add_argument("--shuttle", type=parse_shuttle, metavar="DIST,TRIPS",
-                   help="Fly out and back along the measured takeoff yaw after settling")
+    p.add_argument("--horizontal", choices=("pid", "lqr"), help="Select, log and verify the horizontal controller")
+    p.add_argument("--pid-limit-deg", type=pid_limit, metavar="N", help="Temporarily set both PID tilt limits")
+    trajectory = p.add_mutually_exclusive_group()
+    trajectory.add_argument("--step", type=parse_step, metavar="DIST[,HOLD]",
+                            help="Position step along the takeoff heading and back; hold each end (default 5 s), then land")
+    trajectory.add_argument("--shuttle", type=parse_shuttle, metavar="DIST,TRIPS",
+                            help="Fly out and back along the measured takeoff yaw after settling")
     p.add_argument("--speed", type=float, default=SHUTTLE_SPEED_M_S, help="Shuttle speed in m/s (default 0.2)")
     p.add_argument("--out", type=Path, default=REAL_DIR / "data")
     args = p.parse_args(argv)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.name):
         p.error("--name must contain only letters, digits, _ or -")
+    if args.step and not args.height:
+        p.error("--step requires --height between 0.1 and 1.0 m")
     if args.shuttle and not args.height:
         p.error("--shuttle requires --height between 0.1 and 1.0 m")
     if not 0 < args.speed <= 0.3:
         p.error("--speed must be positive and at most 0.3 m/s")
     if args.shuttle and not math.isfinite(args.shuttle[0] / args.speed):
         p.error("Shuttle leg duration must be finite")
-    if not (0 < args.duration <= MAX_DURATION_S or (args.shuttle and args.duration == 0)):
+    if not (0 < args.duration <= MAX_DURATION_S or ((args.shuttle or args.step) and args.duration == 0)):
         p.error(f"--duration must be finite and in (0, {MAX_DURATION_S}] seconds")
     if not math.isfinite(args.height) or not (args.height == 0 or 0.1 <= args.height <= MAX_HEIGHT_M):
         p.error("--height must be 0 (no flight) or between 0.1 and 1.0 m")
@@ -731,9 +904,9 @@ def collect(cf, args, session, directory):
     """Own all file/link resources, including partial logging startup failures."""
     origin = time.monotonic()
     recorder = Recorder(cf, directory, args.period, origin, ranger=args.ranger, nis=args.nis,
-                        lighthouse=args.lighthouse)
+                        lighthouse=args.lighthouse, horizontal=args.horizontal, step=bool(args.step))
     arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()
-                 if (k not in ("nis", "lighthouse", "shuttle") or v) and (k != "speed" or args.shuttle)}
+                 if (k not in ("nis", "lighthouse", "shuttle", "step", "horizontal", "pid_limit_deg") or v) and (k != "speed" or args.shuttle)}
     meta = {"schema_version": 1, "start_time_utc": datetime.now(timezone.utc).isoformat(),
             "arguments": arguments,
             "session": session, "cflib_version": importlib.metadata.version("cflib"),
@@ -762,13 +935,24 @@ def collect(cf, args, session, directory):
 
     flight, code = None, 0
     restore_motion = None
+    horizontal = None
+    horizontal_requested = args.horizontal is not None or args.pid_limit_deg is not None
     save_meta()
     try:
-        connect(cf, args.uri)
+        if horizontal_requested:
+            meta["firmware_toc_crc32"] = {"PARAM": None, "LOG": None}
+            connect(cf, args.uri, meta["firmware_toc_crc32"])
+        else:
+            connect(cf, args.uri)
         meta["protocol_version"] = cf.platform.get_protocol_version()
         meta["parameters_before"] = parameter_snapshot(cf)
         # Automatically recorded raw revision fields; do not invent a firmware SHA.
         meta["firmware_reported"] = meta["parameters_before"].get("firmware", {})
+        if horizontal_requested:
+            meta["firmware_toc_sha256"] = horizontal_toc(cf, args)
+            horizontal = HorizontalSettings(cf, args.horizontal, args.pid_limit_deg)
+            meta["horizontal"] = horizontal.meta
+            horizontal.read_before()
         if args.lighthouse:
             meta["lighthouse"] = lighthouse_setup(cf, meta["parameters_before"], args, recorder.log_blocks)
         if args.nis:
@@ -796,6 +980,8 @@ def collect(cf, args, session, directory):
                         raise RuntimeError("Floor-origin experiment requires kalman.initialX/Y/Z/Yaw = 0")
             set_confirmed(cf, "stabilizer.estimator", 2)
             set_confirmed(cf, "stabilizer.controller", 1)
+        if horizontal is not None:
+            horizontal.apply()
         meta["parameters_active"] = parameter_snapshot(cf)
         recorder.start()
         if args.lighthouse:
@@ -816,7 +1002,7 @@ def collect(cf, args, session, directory):
             until = time.monotonic() + 2
             wait_for(lambda: time.monotonic() >= until, 3, "EKF settling wait", recorder.check)
             flight_origin = None
-            if args.lighthouse or args.shuttle:
+            if args.lighthouse or args.shuttle or args.step:
                 event("measure_origin")
                 flight_origin, stats = recorder.measure_origin(args.lighthouse)
                 meta["flight_origin"] = asdict(flight_origin)
@@ -835,7 +1021,7 @@ def collect(cf, args, session, directory):
                 writer = csv.writer(file)
                 writer.writerow(["host_elapsed_s", "phase", "x_m", "y_m", "z_m", "yaw_deg"])
                 flight = PositionFlight(cf, recorder, event, writer, origin=flight_origin, lighthouse=args.lighthouse)
-                flight.run(args.height, args.duration, args.shuttle, args.speed)
+                flight.run(args.height, args.duration, args.shuttle, args.speed, step=args.step)
             event("post_landing")
             end = time.monotonic() + 1
             wait_for(lambda: time.monotonic() >= end, 2, "Post-landing logging", recorder.check)
@@ -862,6 +1048,11 @@ def collect(cf, args, session, directory):
             recorder.errors.append(f"recorder cleanup: {type(error).__name__}: {error}")
             if isinstance(error, KeyboardInterrupt) and code == 0:
                 meta["status"], code = "interrupted", 130
+        if horizontal is not None:
+            for name, error in horizontal.finish():
+                print(f"Check {name} on the device: cleanup read-back unconfirmed ({error})", file=sys.stderr)
+                if code == 0:
+                    meta["status"], code = ("interrupted", 130) if isinstance(error, KeyboardInterrupt) else ("failed", 1)
         if restore_motion is not None:
             try:
                 if not cf.is_connected():

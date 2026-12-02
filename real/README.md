@@ -197,6 +197,33 @@ python3 real/log_flight.py --name lh_static --lighthouse --duration 5
 python3 real/log_flight.py --name lh_shuttle --lighthouse --height 0.6 --shuttle 1,5 --speed 0.2 --duration 0 --metadata real/session.json
 ```
 
+### Horizontal LQR demo（Lighthouse + Flow）
+
+下面按实际飞行顺序列出 6 个独立 run。起飞点取两台 Lighthouse station 稳定时的实测 XYZ 和 yaw。所有高度相对起飞地板。先在启用 `hlqr` 的 firmware 上做 PID hover，再做 LQR hover。四次 step 使用相同的 0.5 m 位移和 10° 单轴限幅，按 PID、LQR、PID、LQR 交替运行。
+
+```bash
+cd ~/24774-crazyflie-sim-lqr-demo
+python3 real/log_flight.py --name demo_hover_pid --lighthouse --height 0.6 --horizontal pid --duration 10
+python3 real/log_flight.py --name demo_hover_lqr --lighthouse --height 0.6 --horizontal lqr --duration 10
+python3 real/log_flight.py --name demo_step_pid_01 --lighthouse --height 0.6 --step 0.5 --pid-limit-deg 10 --horizontal pid
+python3 real/log_flight.py --name demo_step_lqr_01 --lighthouse --height 0.6 --step 0.5 --pid-limit-deg 10 --horizontal lqr
+python3 real/log_flight.py --name demo_step_pid_02 --lighthouse --height 0.6 --step 0.5 --pid-limit-deg 10 --horizontal pid
+python3 real/log_flight.py --name demo_step_lqr_02 --lighthouse --height 0.6 --step 0.5 --pid-limit-deg 10 --horizontal lqr
+```
+
+- `--horizontal` 检查 device TOC，读回当前 tilt limits，然后写入并单独读回 `hlqr.enable`（PID 0、LQR 1）。`--pid-limit-deg N` 分别读回两个原值，再把 `posCtlPid.rLimit` 和 `posCtlPid.pLimit` 临时设为 N 度，范围为 `0 < N ≤ 30`。LQR 的 compiled limit 为每轴 ±10°。这些操作只写 RAM。正常退出、异常或 Ctrl+C 后，logger 尝试把 `hlqr.enable` 置 0，并分别恢复本次改过的 PID limit。查看 `meta.json → horizontal → parameters` 的 `before`、`requested`、`active_readback`、`after_readback`。如果失联，无法确认的恢复会留下 `restore_error`。
+- `--step DIST[,HOLD]` 在空中 settle 3 s 后一次发出新位置，持续发送同一 setpoint，在远端保持 HOLD 秒，再跳回起点、保持 HOLD 秒、降落。默认每端 5 s。step 自带两段 hold，`--duration` 不追加 hover。`0 < |DIST| ≤ 1.5` m，负值沿起飞朝向反向（例如 `--step=-0.5,5`），`0 < HOLD ≤ 120` s。step 和 shuttle 互斥。Geofence 覆盖起点到目标的有向区间，两端和两侧各留 0.5 m，Z 使用原有阈值。Lighthouse 的双站 preflight、空中 tracking watch 和 abort landing 继续生效。
+- `hlqr.csv` 以 `max(20, --period)` ms 记录 `enabled, mode, saturated, rollRef, pitchRef, updates`（15 bytes，最高 50 Hz）。`hlqr_timing.csv` 以 `max(100, --period)` ms 记录 `dtUs, execUs, maxExecUs`（12 bytes）。`--horizontal` 或 `--step` 会在 `attitude.csv` 同时记录实际发送给 attitude controller 的 `controller.roll/pitch`（deg）和原有 `stateEstimate.roll/pitch`。用这对共同的 command 比较 PID 和 LQR，PID 模式下 `hlqr.rollRef/pitchRef` 会保留旧值。默认 `--lighthouse --horizontal ...` 共请求 **490 log packets/s**，飞行时另有约 50 个 setpoint packets/s 上行。
+- `meta.json → firmware_toc_sha256` 是对完整下载的 LOG 和 PARAM TOC 算出的 SHA-256。输入为按 kind 和完整名称排序的 JSON 数组，每项含 kind、完整名、device ID、native C type、PARAM access（LOG 为 null）。它标识 telemetry 接口。相邻的 `firmware_toc_crc32` 单独保存 firmware 在 TOC handshake 返回的 LOG 和 PARAM CRC32。firmware revision 单独见 `firmware_reported`。
+
+**Step 分析。** 以下命令读取已结束的 step flight，每个方向各打印一行，并画出实发 setpoint 和 Lighthouse-aided position 在起飞朝向上的投影。默认一个 flight 输出到该目录的 `step_response.png`，多个 flight 可用 `--plot` 指定同一张比较图。在 analysis Python 环境安装本目录的 `requirements.txt`。
+
+```bash
+python3 real/analyze_step.py real/data/*_demo_step_pid_01 real/data/*_demo_step_lqr_01 --plot step_pair_01.png
+```
+
+使用 setpoint 和 telemetry 共有的 host monotonic 时间，包含 radio 传输延迟。每个 hold 从实际发出的第一条 command 算起，下一段 command 另计。报告相对目标的 heading-axis overshoot、10% 到 90% 的 rise time，以及最大横向偏离。Settling 要求水平位置误差 ≤3 cm 且水平速度 ≤5 cm/s，连续保持到本段结束，至少 1 s。未达到时显示 `n/a`。倾角给出各轴绝对峰值，任一轴达到其 active limit 的时间按实际采样间隔累计。表中只有匹配的 +0.5 m outbound、10° case 显示 Isaac B1 truth 和适用的 MATLAB reference。真机 position 是 Lighthouse-aided EKF estimate。
+
 ## 6. 分析前必须区分的量
 
 1. **Firmware estimate 与 ground truth。** `stateEstimate.*` 是 EKF output。没有 external reference 时，可以报告 estimated drift/jitter，不能把它命名为真实 position error 或 EKF estimation error。`stateEstimate.pitch` 使用 legacy inverted sign。
