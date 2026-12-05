@@ -84,7 +84,7 @@ def main(argv):
 
     a2 = fig.add_subplot(3, 2, 4, sharex=a1)
     for d in ("front", "left", "back", "right"):
-        a2.plot(tc, [math.nan if v >= 32767 else v / 1000 for v in c[f"range.{d}"]], label=d)
+        a2.plot(tc, [math.nan if v >= 32766 else v / 1000 for v in c[f"range.{d}"]], label=d)
     for level, name in ((1.0, "dSweep"), (0.3, "dWall")):
         a2.axhline(level, ls=":", color="0.4")
         a2.annotate(name, (tc[0], level), fontsize=7, color="0.4")

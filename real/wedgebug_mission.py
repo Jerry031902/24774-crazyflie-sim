@@ -48,7 +48,7 @@ REASONS = {
     15: "non-finite estimate or command", 16: "battery low",
 }
 MAX_TARGETS = 8
-INVALID_MM = 32767
+INVALID_MM = 32766  # no return: the driver writes 32767 mm, range.c logs uint16(32.767f * 1000) = 32766
 # Log blocks, at most 26 bytes each. wedgebug.x/y/yaw are in the mission frame,
 # stateEstimate.* in the EKF frame (origin at takeoff, x along the nose).
 LOG_BLOCKS = {
@@ -172,6 +172,7 @@ class Telemetry:
         self.files, self.configs = [], []
         self.console = (directory / "console.txt").open("w")
         self.console_line = ""
+        self.closed = False  # packets still in flight after close() are dropped
 
     def start(self):
         for name, (period, variables) in LOG_BLOCKS.items():
@@ -187,6 +188,8 @@ class Telemetry:
 
             def on_data(timestamp, data, _, name=name, variables=variables, writer=writer):
                 with self.lock:
+                    if self.closed:
+                        return
                     host_s = round(time.monotonic() - self.origin, 4)
                     writer.writerow([timestamp, host_s] + [data[v] for v in variables])
                     self.latest.update(data)
@@ -205,6 +208,8 @@ class Telemetry:
 
     def on_console(self, text):
         with self.lock:
+            if self.closed:
+                return
             self.console.write(text)
             self.console.flush()
             self.console_line += text
@@ -232,6 +237,7 @@ class Telemetry:
             except Exception as error:
                 self.errors.append(f"log cleanup: {error}")
         with self.lock:
+            self.closed = True
             for file in self.files:
                 file.close()
             self.console.close()

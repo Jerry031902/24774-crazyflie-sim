@@ -4,13 +4,15 @@
 Run from the project root inside the official container:
     /isaac-sim/python.sh sim/build_mission_scene.py                  # matlab_main
     /isaac-sim/python.sh sim/build_mission_scene.py --mission NAME
+    /isaac-sim/python.sh sim/build_mission_scene.py --mission real/missions/one_box.json
 
-Writes sim/scenes/<mission.scene> (e.g. matlab_room.usd). It never touches
-arena.usd; that scene stays build_scene.py's. Room walls stand just outside
-the mission's xlim/ylim, so their inner faces are the walls the 2-D
-simulator uses. Obstacles are fixed colliders from the floor to
-mission.obstacle_height. Lighting, physics and contact settings match
-build_scene.py.
+Writes sim/scenes/<mission.scene> (e.g. matlab_room.usd; mission_one_box.usd
+for a mission file). It never touches arena.usd; that scene stays
+build_scene.py's. Room walls stand just outside the mission's xlim/ylim, so
+their inner faces are the walls the 2-D simulator uses (for a mission file:
+its fence plus 1 m, see navigation/missions.py). Obstacles are fixed
+colliders from the floor to their "height", else mission.obstacle_height.
+Lighting, physics and contact settings match build_scene.py.
 """
 
 import argparse
@@ -22,7 +24,7 @@ SIM_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SIM_DIR))
 
 import build_scene as arena  # noqa: E402  Constants only; arena.usd is not rebuilt.
-from navigation.missions import MISSIONS  # noqa: E402
+from navigation.missions import get_mission  # noqa: E402
 
 DEFAULT_OBSTACLE_COLOR = (0.55, 0.55, 0.60)
 
@@ -81,10 +83,10 @@ def build_mission_scene(mission, output_path):
         add_box(f"/World/Walls/{name}", center, size, arena.WALL_COLOR)
 
     UsdGeom.Xform.Define(stage, "/World/Obstacles")
-    height = mission.obstacle_height
     for o in mission.obstacles:
         path = f"/World/Obstacles/{o['name']}"
         color = mission.colors.get(o["name"], DEFAULT_OBSTACLE_COLOR)
+        height = float(o.get("height", mission.obstacle_height))
         x, y = o["center"]
         if o["kind"] == "box":
             add_box(path, (x, y, height / 2), (o["size"][0], o["size"][1], height), color, o.get("angle_deg", 0.0))
@@ -109,9 +111,13 @@ def build_mission_scene(mission, output_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mission", choices=sorted(MISSIONS), default="matlab_main")
+    parser.add_argument("--mission", default="matlab_main",
+                        help="A name in navigation/missions.py, or a mission file such as real/missions/one_box.json")
     args = parser.parse_args()
-    mission = MISSIONS[args.mission]
+    try:
+        mission = get_mission(args.mission)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
 
     from isaacsim import SimulationApp
 

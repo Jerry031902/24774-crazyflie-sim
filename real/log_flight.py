@@ -57,7 +57,7 @@ UNITS = {
     "stateEstimate.vx/vy/vz": "world m/s, ESTIMATE",
     "stateEstimate.roll/pitch/yaw": "deg, legacy pitch sign",
     "pm.vbat": "V", "range.zrange": "mm",
-    "range.front/back/left/right/up": "mm; 32767 is invalid/no return, 0 may mean not sampled yet",
+    "range.front/back/left/right/up": "mm; 32766 or 32767 is invalid/no return (the driver writes 32767, range.c logs 32766), 0 may mean not sampled yet",
     "motion.deltaX/deltaY": "raw sensor counts; EKF x=-deltaY, y=-deltaX",
     "motion.motion": "status byte, stock accepts 0xB0",
     "motion.squal": "surface quality count", "motion.shutter": "clock cycles",

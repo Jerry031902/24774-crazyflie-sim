@@ -1,14 +1,14 @@
 {
   "name": "one_box",
-  "description": "First avoidance test: one box (about 0.5 x 0.5 m, at least 1 m tall) with its near face 1.5 m ahead; goal 3 m ahead. The drone should stop about 1 m short, sweep, and go round the shorter side. Obstacles are for plots only; the drone never sees this list.",
+  "description": "One 23 x 23 in box (0.584 x 0.584 m, 1 m tall). Near face 1.50 m ahead; shifted 5 cm right of the line, so its left edge is 0.24 m left of the line and its right edge 0.34 m right of it, and the left way round is shorter. 2-D sim, default navigator at this file's height and speeds: stops 1 m short (x = 0.5), sweeps once, goes round the left (out to y = +0.8) and reaches the goal in about 15 s; with the box moved up to 5 cm and the heading 3 deg off it always goes left, in 14.6-18.6 s, clearing the box by at least 0.19 m. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
   "start": [0.0, 0.0],
   "psi0_deg": 0,
   "waypoints": [],
-  "goal": [3.0, 0.0],
+  "goal": [4.0, 0.0],
   "height": 0.5,
-  "fence": [-0.5, 3.8, -1.5, 1.5],
+  "fence": [-0.5, 4.8, -1.5, 1.5],
   "max_time": 60,
   "hold_time": 2,
-  "obstacles": [{"kind": "box", "name": "Box", "center": [1.75, 0.0], "size": [0.5, 0.5]}],
-  "nav": {}
+  "obstacles": [{"kind": "box", "name": "Box", "center": [1.792, -0.05], "size": [0.584, 0.584], "height": 1.0}],
+  "nav": {"vCruise": 0.5, "vFollow": 0.3}
 }

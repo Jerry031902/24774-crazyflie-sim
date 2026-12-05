@@ -43,12 +43,15 @@ def deck_ranges(fields):
 
 
 class WedgeBugMission:
-    def __init__(self, mission, p, target_z_m, backend="firmware", use_estimate=False, safety_config=None):
+    def __init__(self, mission, p, target_z_m, backend="firmware", use_estimate=False, safety_config=None,
+                 timestamped=True):
         self.mission = mission
         self.p = p
         self.target_z_m = target_z_m
         self.backend = backend
         self.use_estimate = use_estimate
+        # False: the baseline navigator, no timestamped ranger frames (the drone's wedgebug.tsRanges = 0).
+        self.timestamped = timestamped
         self.safety_config = safety_config
         self.safety_faults = {}  # smoke-test injection, navigation-relative [start,end) windows
         self.env = mission.environment()
@@ -135,8 +138,8 @@ class WedgeBugMission:
                 # The deck measures from the TRUE pose, whatever the estimate says.
                 if self.safety is None:
                     self.ranges = deck_ranges(state["ranger"])
-                    frame = self.range_transport.frame(state["ranger"])
-                    if frame.seq and not np.all(np.isfinite(frame.position)):
+                    frame = self.range_transport.frame(state["ranger"]) if self.timestamped else None
+                    if frame is not None and frame.seq and not np.all(np.isfinite(frame.position)):
                         frame = None              # no pose at its measurement time: no heading to pair it with
                     self.u_body, self.yaw_rate = self.nav.step(x, psi, self.ranges, t_nav, frame)
                 else:
@@ -188,7 +191,8 @@ class WedgeBugMission:
         names = [f"waypoint {i}" for i in range(1, len(self.mission.targets))] + ["goal"]
         reached = sum(e["type"] == "reached" for e in self.nav.events)
         result = {
-            "mission": self.mission.name, "navigator": self.backend, "phase": self.phase,
+            "mission": self.mission.name, "navigator": self.backend, "timestamped": self.timestamped,
+            "phase": self.phase,
             "arrived": self.done and len(self.mission.targets) - 1 not in self.nav.unreachable,
             "t_finish_s": self.t_finish, "targets_reached": reached, "n_targets": len(self.mission.targets),
             "unreachable": [names[i] for i in self.nav.unreachable],

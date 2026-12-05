@@ -313,11 +313,22 @@ def setup_simulation(mode, target_z_m=TARGET_Z_M, noise=False, seed=7, ranger=Fa
     return sim, controller
 
 
+def write_mission_summary(demo, csv_path):
+    """<flight CSV>.summary.json beside the flight CSV, for real/compare_runs.py."""
+    if csv_path is None:
+        return
+    import json
+    summary = dict(demo.summary(), mission_file=demo.mission.source, height_m=demo.target_z_m,
+                   nav=dict(demo.mission.nav))
+    Path(csv_path).with_suffix(".summary.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
+
+
 def main():
     # GUI is the default. Optional bounded/headless runs support smoke checks.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("free_fall", "hover_ff", "altitude_pid") + MOTOR_MODES, default=MODE)
-    parser.add_argument("--target-z", type=float, default=TARGET_Z_M, help="Target altitude in meters")
+    parser.add_argument("--target-z", type=float,
+                        help=f"Target altitude in meters (default: the mission file's height, else {TARGET_Z_M})")
     parser.add_argument("--headless", action="store_true", help="Run without a window")
     parser.add_argument("--steps", type=int, default=0, help="Exit after N physics steps; 0 runs until closed")
     parser.add_argument("--demo", action="store_true", help="Firmware PID: takeoff, hover, then move to X=0.5 m")
@@ -332,8 +343,14 @@ def main():
     parser.add_argument("--ranger-noise", choices=("off", "on"),
                         help="Bench-measured Multi-ranger noise, separate from --noise (default: on with --ranger on)")
     parser.add_argument("--ranger-csv", type=Path, help="10 Hz Ranger log; defaults beside flight CSV")
-    parser.add_argument("--mission", help="WedgeBug navigation mission (sim/navigation/missions.py) "
-                        "in its own scene; an alternative to --demo")
+    parser.add_argument("--mission", help="WedgeBug navigation mission in its own scene, an alternative to --demo: "
+                        "a name in sim/navigation/missions.py, or a real-drone mission file such as "
+                        "real/missions/one_box.json")
+    parser.add_argument("--nav", action="append", default=[], metavar="NAME=VALUE",
+                        help="Navigator setting by the drone's wbnav name, as real/wedgebug_mission.py --nav "
+                        "(e.g. --nav vCruise=0.3); repeatable")
+    parser.add_argument("--baseline", action="store_true",
+                        help="Baseline navigator without timestamped ranger frames, as the drone runner's --baseline")
     parser.add_argument("--navigator", choices=("firmware", "python"), default="firmware",
                         help="Mission navigator: the C core in cffirmware, or the Python reference port")
     parser.add_argument("--safety", choices=("off", "on"), default="off",
@@ -345,8 +362,24 @@ def main():
     parser.add_argument("--safety-backup-brake-accel", type=float, default=.5)
     parser.add_argument("--safety-backup-brake-response", type=float, default=.25)
     args = parser.parse_args()
+    mission = nav_settings = None
+    if args.mission:
+        from navigation.missions import apply_mission_settings, get_mission, parse_nav_settings
+        from navigation.params import default_params
+        try:
+            mission = get_mission(args.mission)
+            nav_settings = parse_nav_settings(args.nav)
+            apply_mission_settings(default_params(), mission, nav_settings)  # bad names fail before Isaac starts
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+    elif args.nav or args.baseline:
+        parser.error("--nav and --baseline require --mission")
+    if args.target_z is None:
+        args.target_z = mission.height if mission is not None and mission.height is not None else TARGET_Z_M
     if args.safety == "on" and not args.mission:
         parser.error("--safety on currently requires --mission")
+    if args.safety == "on" and args.baseline:
+        parser.error("--safety on uses timestamped ranger frames; it cannot run with --baseline")
     for value in (args.safety_brake_accel, args.safety_backup_brake_accel):
         if not math.isfinite(value) or value <= 0:
             parser.error("Safety braking accelerations must be finite and positive")
@@ -372,19 +405,16 @@ def main():
         args.noise = "on" if args.mode in EKF_MODES else "off"
     if args.ranger_noise is None:
         args.ranger_noise = args.ranger
-    mission = None
-    if args.mission:
-        from navigation.missions import MISSIONS
-        if args.mission not in MISSIONS:
-            parser.error(f"--mission must be one of: {', '.join(sorted(MISSIONS))}")
+    if mission is not None:
         if args.demo or args.mode not in MOTOR_MODES:
             parser.error("--mission needs a firmware controller mode and replaces --demo")
         if args.ranger == "off":
             parser.error("--mission navigates with the Multi-ranger and requires --ranger on")
-        mission = MISSIONS[args.mission]
+        if mission.psi0_deg:
+            parser.error("Isaac Sim missions take off facing +x: the mission's psi0_deg must be 0")
         if not (SIM_DIR / "scenes" / mission.scene).is_file():
             parser.error(f"Missing scenes/{mission.scene}; build it with "
-                         f"/isaac-sim/python.sh sim/build_mission_scene.py --mission {mission.name}")
+                         f"/isaac-sim/python.sh sim/build_mission_scene.py --mission {args.mission}")
 
     from isaacsim import SimulationApp
 
@@ -409,6 +439,7 @@ def main():
         if mission is not None:
             from flight_demo import FlightLog
             from mission_flight import WedgeBugMission
+            from navigation.missions import apply_mission_settings
             from navigation.params import default_params
             safety_config = None
             if args.safety == "on":
@@ -417,12 +448,17 @@ def main():
                     brake_accel=args.safety_brake_accel, brake_response=args.safety_brake_response,
                     backup_brake_accel=args.safety_backup_brake_accel,
                     backup_brake_response=args.safety_backup_brake_response)
-            demo = WedgeBugMission(mission, default_params(), args.target_z, backend=args.navigator,
-                                   use_estimate=args.mode == "ekf_closed_loop", safety_config=safety_config)
-            suffix = "_safety" if safety_config is not None else ""
+            p = apply_mission_settings(default_params(), mission, nav_settings)
+            demo = WedgeBugMission(mission, p, args.target_z, backend=args.navigator,
+                                   use_estimate=args.mode == "ekf_closed_loop", safety_config=safety_config,
+                                   timestamped=not args.baseline)
+            suffix = ("_baseline" if args.baseline else "") + ("_safety" if safety_config is not None else "")
+            suffix += f"_seed{args.seed}"  # one file per noise realization: repeated seeds do not overwrite
             csv_path = args.csv or SIM_DIR.parent / f"build/missions/{mission.name}_{args.mode}{suffix}.csv"
             logger = FlightLog(csv_path)
-            print(f"Mission: {mission.name}, {args.navigator} navigator", flush=True)
+            print(f"Mission: {mission.name}, {args.navigator} navigator"
+                  f"{', baseline (no timestamped ranger frames)' if args.baseline else ''}; "
+                  f"height {args.target_z:.2f} m; settings {mission.nav | nav_settings or 'default'}", flush=True)
             print(f"Flight CSV: {csv_path}", flush=True)
             if safety_config is not None:
                 print("Safety: ON; horizontal-only; configured braking bounds await PhysX calibration", flush=True)
@@ -503,6 +539,7 @@ def main():
                 sim.render()  # UI/render update only, with physics disabled.
             if mission is not None and demo.done and not reported:
                 print(f"Mission summary: {demo.summary()}", flush=True)
+                write_mission_summary(demo, csv_path)
                 reported = True
             if args.steps and steps >= args.steps:
                 break
@@ -515,6 +552,7 @@ def main():
                     raise RuntimeError(f"Demo did not complete within {limit_s:g} simulation seconds")
         if mission is not None and not reported:
             print(f"Mission summary (incomplete): {demo.summary()}", flush=True)
+            write_mission_summary(demo, csv_path)
         if app.is_running():
             sim.stop()
     except KeyboardInterrupt:

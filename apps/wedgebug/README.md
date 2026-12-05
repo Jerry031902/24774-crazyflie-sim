@@ -58,14 +58,14 @@ Run each step from the repo root with the Python that has cflib (`real/requireme
    - Away from walls, the ranges should read `inf`.
 2. **Straight flight, no obstacle:** `python real/wedgebug_mission.py real/missions/straight.json`. Expected sequence:
    - takeoff at 0.2 m/s to 0.5 m, settle;
-   - fly 1.5 m nose-first, hold 2 s, land.
+   - fly 4 m nose-first, hold 2 s, land.
    - Over open floor, F should read `inf`, not about 2 m (see *Floor in the cone* below).
 3. **One box:** set up a box about 0.5 × 0.5 m and at least 1 m tall, with its near face 1.5 m ahead. Then run `python real/wedgebug_mission.py real/missions/one_box.json`. The drone should:
    - stop about 1 m short and sweep ±45°;
-   - go round the shorter side and reach (3, 0).
+   - go round the shorter side and reach (4, 0).
 4. **Then:** waypoints (`--target` repeated, or a mission file), walls long enough to force wall-following, `--baseline` against the default timestamped frames, and the `--nav` settings.
 
-For the first runs, slower speeds give more time to react: `--nav vCruise=0.3 --nav vFollow=0.2`. The sim defaults are 0.5 and 0.3.
+The mission files in `real/missions/` set `"nav": {"vCruise": 0.5, "vFollow": 0.3}`, the sim defaults. For a first, cautious flight of a new mission, add `--nav vCruise=0.3 --nav vFollow=0.2` (more time to react). The drone, Isaac Sim, MATLAB and the 2-D sim all read that block, so every run of a mission flies the same speeds; `--nav` overrides it for one run (pass the same `--nav` to the sims).
 
 Each run writes `real/data/<UTC time>_wedgebug_<name>/` containing:
 - `meta.json`: the mission, every parameter, firmware revision and events;
@@ -73,6 +73,25 @@ Each run writes `real/data/<UTC time>_wedgebug_<name>/` containing:
 - `console.txt`: the drone's console.
 
 Plot a run with `python real/plot_wedgebug.py real/data/<run>`. It needs matplotlib.
+
+### Comparing with the sims
+
+The same mission file flies in Isaac Sim, in MATLAB and in the 2-D sim. Without a `"room"` in the file, the sims put walls 1 m outside its fence. Give the sims the same `--nav` settings as the drone.
+
+```bash
+# Isaac Sim, in the container: build the scene once per mission, then fly it at the file's height (0.5 m)
+/isaac-sim/python.sh sim/build_mission_scene.py --mission real/missions/one_box.json
+/isaac-sim/python.sh sim/run_sim.py --mode ekf_closed_loop --mission real/missions/one_box.json --headless --seed 1
+#   -> build/missions/one_box_ekf_closed_loop_seed1.csv; add --baseline for the baseline navigator
+#   Sensor noise is the only random part, so repeat with --seed 2, 3, ... (5 seeds to match 5 drone runs)
+# 2-D sim, any Python with numpy
+python3 sim/navigation/sim2d.py --mission real/missions/one_box.json --csv build/missions/one_box_2d.csv
+```
+```matlab
+% MATLAB, in matlab-trajectory-sim: writes build/missions/one_box_matlab.csv
+run_json_mission('one_box')
+```
+Then `python3 real/compare_runs.py real/missions/one_box.json` finds every drone run, Isaac Sim, MATLAB and 2-D run of that mission. It writes `build/compare/one_box.png` (paths, navigator mode and front range against time from the start of navigation) `build/compare/one_box_summary.csv` (per run: reached the goal, collided, time to goal, sweeps, where it first stopped, widest swing each side, path length, end error, closest clearance, closest side and front readings) and `build/compare/one_box_groups.csv` (the same as mean / sd / min / max over all drone runs, all Isaac seeds, ...). `--only drone,isaac` compares just those two; drone runs flown with another height or `nav` settings than the file's are left out unless `--any-settings`. The drone's positions are its Flow-deck estimate, so its end error and clearance are only as good as that estimate; measure where it really landed with a tape.
 
 ## Mission frame and placement
 

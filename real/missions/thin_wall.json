@@ -1,0 +1,14 @@
+{
+  "name": "thin_wall",
+  "description": "The 73 x 4 in panel (1.854 x 0.102 m, assumed 1 m tall) standing along the line with its 4 in end towards the drone, centred on the line: near end 1.50 m ahead, far end 3.35 m. Tests seeing a thin edge head-on, then getting past a wall that lies along the way to the goal. 2-D sim, default navigator at this file's height and speeds: stops at x = 0.5, sweeps twice, goes 0.6-0.8 m out to one side and reaches the goal in about 20 s (20-27 s with the wall moved up to 5 cm and the heading 3 deg off), clearing the wall by at least 0.17 m. Symmetric, so the side is a coin flip (left in 36 of 54 sim runs). The real ranger may see the 10 cm edge later than the sim: it fills about a quarter of the 27 deg cone at 1 m. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
+  "start": [0.0, 0.0],
+  "psi0_deg": 0,
+  "waypoints": [],
+  "goal": [4.0, 0.0],
+  "height": 0.5,
+  "fence": [-0.5, 4.8, -1.5, 1.5],
+  "max_time": 60,
+  "hold_time": 2,
+  "obstacles": [{"kind": "box", "name": "Wall", "center": [2.427, 0.0], "size": [1.854, 0.102], "height": 1.0}],
+  "nav": {"vCruise": 0.5, "vFollow": 0.3}
+}

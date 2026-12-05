@@ -1,0 +1,17 @@
+{
+  "name": "two_boxes",
+  "description": "Slalom between two 23 x 23 in boxes (0.584 x 0.584 m, 1 m tall). BoxA: near face 1.20 m ahead, spanning 0.06-0.64 m right of the line. BoxB: near face 2.90 m ahead, spanning 0.16-0.74 m left of the line. 2-D sim, default navigator at this file's height and speeds: stops 1 m short of BoxA (x = 0.2), goes round BoxA on its left (out to y = +0.6) and BoxB on its right (to y = -0.35), flying between them; 2 sweeps; goal in about 22 s. With either box moved up to 5 cm and the heading 3 deg off it still flies between them, in up to 25 s, clearing both boxes by at least 0.18 m. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
+  "start": [0.0, 0.0],
+  "psi0_deg": 0,
+  "waypoints": [],
+  "goal": [4.0, 0.0],
+  "height": 0.5,
+  "fence": [-0.5, 4.8, -1.5, 1.5],
+  "max_time": 90,
+  "hold_time": 2,
+  "obstacles": [
+    {"kind": "box", "name": "BoxA", "center": [1.492, -0.35], "size": [0.584, 0.584], "height": 1.0},
+    {"kind": "box", "name": "BoxB", "center": [3.192, 0.45], "size": [0.584, 0.584], "height": 1.0}
+  ],
+  "nav": {"vCruise": 0.5, "vFollow": 0.3}
+}

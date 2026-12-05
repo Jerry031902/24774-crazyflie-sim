@@ -8,7 +8,13 @@ Isaac Sim, and to check that the C core matches the Python reference:
     python3 sim/navigation/sim2d.py                         # Python reference
     PYTHONPATH=build python3 sim/navigation/sim2d.py --backend firmware
     python3 sim/navigation/sim2d.py --plot build/missions/matlab_main_2d.png
+    python3 sim/navigation/sim2d.py --mission real/missions/one_box.json --csv build/missions/one_box_2d.csv
+
+--csv writes one row per tick in the columns of matlab-trajectory-sim/run_json_mission.m
+(CSV_COLUMNS), which real/compare_runs.py reads.
 """
+
+import csv
 
 import argparse
 import math
@@ -22,16 +28,24 @@ if __package__ in (None, ""):
     from navigation.firmware_nav import make_navigator
     from navigation.geometry import obstacle_distance, read_rangers, rot2d, sat_norm, target_names, \
         validate_waypoints, wrap_to_pi
-    from navigation.missions import MISSIONS
+    from navigation.missions import apply_mission_settings, get_mission, parse_nav_settings
     from navigation.params import RANGER_NOISE_MEASURED_M, default_params
     from navigation.wedgebug import MODES, PHASES, RangerFrame
 else:
     from .firmware_nav import make_navigator
     from .geometry import obstacle_distance, read_rangers, rot2d, sat_norm, target_names, \
         validate_waypoints, wrap_to_pi
-    from .missions import MISSIONS
+    from .missions import apply_mission_settings, get_mission, parse_nav_settings
     from .params import RANGER_NOISE_MEASURED_M, default_params
     from .wedgebug import MODES, PHASES, RangerFrame
+
+# One row per navigator tick; the same columns as run_json_mission.m writes.
+# Time from the start of navigation; nav_mode 1 GO_TO_GOAL, 2 AVOID, 3 DONE;
+# nav_phase 0 none, 1 sweep, 2 pass, 3 align, 4 follow, 5 overshoot; nav_wp
+# 0-based; ranges inf = no return, nan = invalid.
+CSV_COLUMNS = ("t_s", "x_m", "y_m", "vx_m_s", "vy_m_s", "yaw_rad", "nav_mode", "nav_phase", "nav_wp",
+               "range_front_m", "range_left_m", "range_back_m", "range_right_m",
+               "cmd_forward_m_s", "cmd_left_m_s", "cmd_yaw_rate_rad_s")
 
 
 def dynamics_step(x, psi, u_body, yaw_rate, wind, p):
@@ -53,8 +67,11 @@ def _touches(pos, edges, r):
     return np.min(np.linalg.norm(AP - s[:, None] * AB, axis=1)) < r
 
 
-def run_simulation(start, waypoints, goal, env, p, backend="python"):
-    """Fly start -> waypoints -> goal; returns a log dict (one row per tick)."""
+def run_simulation(start, waypoints, goal, env, p, backend="python", timestamped=True):
+    """Fly start -> waypoints -> goal; returns a log dict (one row per tick).
+
+    timestamped=False is the baseline navigator: no ranger frames, as the drone's wedgebug.tsRanges = 0.
+    """
     waypoints = np.zeros((0, 2)) if waypoints is None or len(waypoints) == 0 else np.asarray(waypoints, float)
     start = np.asarray(start, dtype=float)
     targets = np.vstack([waypoints, np.asarray(goal, dtype=float)[None, :]])
@@ -88,7 +105,7 @@ def run_simulation(start, waypoints, goal, env, p, backend="python"):
         while pending and pending[0][0] <= t[k] + 1e-9:
             frame = pending.pop(0)[1]
             ranges = frame.ranges
-        u_body, yaw_rate = nav.step(x, psi, ranges, t[k], frame)
+        u_body, yaw_rate = nav.step(x, psi, ranges, t[k], frame if timestamped else None)
         wind = np.asarray(p.wind, dtype=float) + gust
         cols["x"][k], cols["psi"][k], cols["ranges"][k] = x, psi, ranges
         cols["mode"][k] = MODES.index(nav.mode) + 1
@@ -176,9 +193,26 @@ def plot_log(log, env, path, title=""):
     plt.close(fig)
 
 
+def write_csv(log, path):
+    """The log in CSV_COLUMNS, one row per tick."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(CSV_COLUMNS)
+        for k in range(len(log["t"])):
+            writer.writerow([log["t"][k], *log["x"][k], log["psi"][k], log["mode"][k], log["phase"][k],
+                             log["wp"][k], *log["ranges"][k], *log["u_body"][k], log["yaw_rate"][k]])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mission", choices=sorted(MISSIONS), default="matlab_main")
+    parser.add_argument("--mission", default="matlab_main",
+                        help="A name in missions.py, or a mission file such as real/missions/one_box.json")
+    parser.add_argument("--nav", action="append", default=[], metavar="NAME=VALUE",
+                        help="Navigator setting by the drone's wbnav name (e.g. vCruise=0.3); repeatable")
+    parser.add_argument("--baseline", action="store_true", help="Baseline navigator: no timestamped ranger frames")
+    parser.add_argument("--csv", type=Path, help="Save the run in CSV_COLUMNS (for real/compare_runs.py)")
     parser.add_argument("--backend", choices=("python", "firmware"), default="python")
     parser.add_argument("--ranger-noise", type=lambda v: RANGER_NOISE_MEASURED_M if v == "measured" else float(v),
                         default=RANGER_NOISE_MEASURED_M,
@@ -186,14 +220,21 @@ def main():
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--plot", type=Path, help="Save a top-down plot (needs matplotlib)")
     args = parser.parse_args()
-
-    mission = MISSIONS[args.mission]
-    p = default_params()
+    try:
+        mission = get_mission(args.mission)
+        p = apply_mission_settings(default_params(), mission, parse_nav_settings(args.nav))
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
     p.ranger.noise, p.seed = args.ranger_noise, args.seed
     env = mission.environment()
-    log = run_simulation(mission.start, mission.waypoints, mission.goal, env, p, backend=args.backend)
-    print(f"Mission {mission.name} ({args.backend} navigator, ranger noise {args.ranger_noise} m)")
+    log = run_simulation(mission.start, mission.waypoints, mission.goal, env, p, backend=args.backend,
+                         timestamped=not args.baseline)
+    print(f"Mission {mission.name} ({args.backend} navigator{', baseline' if args.baseline else ''}, "
+          f"ranger noise {args.ranger_noise} m)")
     print_metrics(compute_metrics(log, env, p))
+    if args.csv:
+        write_csv(log, args.csv)
+        print(f"CSV: {args.csv}")
     if args.plot:
         plot_log(log, env, args.plot, f"{mission.name}, {args.backend} navigator (2-D)")
         print(f"Plot: {args.plot}")

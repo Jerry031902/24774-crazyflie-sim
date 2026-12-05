@@ -9,7 +9,10 @@ main               % fly the mission in main.m: metrics, plots (Figure 1), playb
 runtests('tests')  % unit and closed-loop tests
 demo_popup        % obstacle appears during flight; delayed sensing and braking
 demo_arena_grid   % start & goal only, with obstacles: a grid of arena maps, one per scenario
+run_json_mission('one_box')   % a real-drone mission file, real/missions/one_box.json -> build/missions/one_box_matlab.csv
 ```
+
+`run_json_mission` flies the same mission file as the drone (`real/wedgebug_mission.py`) and Isaac Sim (`run_sim.py --mission real/missions/<name>.json`), with walls 1 m outside its fence, and saves one CSV row per tick for `real/compare_runs.py`. Options: `'nav', struct('vCruise', 0.3)` (the drone's `--nav`), `'seed'`, `'plot'`, `'animate'`, `'csv'`.
 
 `demo_arena_grid` flies each scenario in `src/env/arena_scenarios.m` and draws
 the maps side by side, with the path blue in GO_TO_GOAL and orange in AVOID.
@@ -193,6 +196,7 @@ At 20 cm, 4 runs were still re-sweeping when they hit `t_max`, and 2 gave up on 
 | Folder | Contents |
 |---|---|
 | `main.m` | Entry script; the mission is defined here (one box and a goal; the full mission commented out) |
+| `run_json_mission.m` | Fly a real-drone mission file (`real/missions/*.json`) and save it as CSV |
 | `src/config` | `default_params`: every setting in one struct (vehicle, rangers, navigator) |
 | `src/env` | `make_environment`, `obstacle_square`, `obstacle_rect`, `obstacle_circle`, `obstacle_distance`, `arena_scenarios` (the scenarios of `demo_arena_grid`) |
 | `src/sensors` | `read_rangers` |
