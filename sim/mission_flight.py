@@ -24,8 +24,11 @@ from navigation.geometry import obstacle_distance, validate_waypoints
 from navigation.wedgebug import MODES, PHASES
 
 NAV_PERIOD_S = 0.02          # navigator tick, as p.dt in the MATLAB/2-D simulator
-TAKEOFF_POSITION_TOL_M = 0.05
-TAKEOFF_SPEED_TOL_M_S = 0.05
+# Settled at the start before navigating: the drone app's SETTLE check (apps/wedgebug/src/wedgebug_app.c:
+# SETTLE_POS_TOL, SETTLE_SPEED_TOL, SETTLE_HOLD_MS), so sim and drone start navigating on the same rule.
+# 0.05 m / 0.05 m/s was stricter than the drone and timed out on noisy EKF hovers (Isaac seed 4).
+TAKEOFF_POSITION_TOL_M = 0.10
+TAKEOFF_SPEED_TOL_M_S = 0.10
 TAKEOFF_HOLD_S = 1.0         # settled this long at the start before navigating
 TAKEOFF_TIMEOUT_S = 20.0
 NAV_RANGER_DIRECTIONS = ("front", "left", "back", "right")  # navigator order; "up" is unused
