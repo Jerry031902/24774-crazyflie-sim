@@ -20,6 +20,7 @@ The four propellers are visual-only in this single-rigid-body approximation.
 import argparse
 import math
 from pathlib import Path
+import time
 
 from controllers.constant_thrust import ConstantThrustController
 from controllers.altitude_pid import AltitudePIDController
@@ -36,6 +37,8 @@ PHYSICS_DT = 0.001
 RENDER_EVERY = 10
 PRINT_HZ = 10
 INITIAL_POSITION = (0.0, 0.0, 0.1)
+# --mission starts on the floor, motors off, as the drone does: where the body rests (measured, --mode free_fall).
+MISSION_START_Z_M = 0.015
 INITIAL_ORIENTATION_WXYZ = (1.0, 0.0, 0.0, 0.0)
 DEMO_HOVER_S = 5.0  # run_sim.py --demo; override with --hover-seconds.
 # v0.3 altitude-only feedback. Gains act on acceleration, independent of mass.
@@ -50,6 +53,17 @@ PHYSICS_PRIM_PATH = "/World/PhysicsScene"
 SIM_DIR = Path(__file__).resolve().parent
 ARENA_PATH = SIM_DIR / "scenes" / "arena.usd"
 CRAZYFLIE_USD_PATH = SIM_DIR / "assets" / "crazyflie" / "cf2x.usd"
+# Isaac's default draws the viewport at a fixed 1280 x 720 and stretches it to the window:
+# blurry when maximized. 0 x 0 renders at the viewport's size on screen and follows resizes.
+# Rendering does not affect the physics or the logs.
+GUI_CONFIG = {"headless": False, "width": 0, "height": 0}
+
+
+def mission_camera(mission):
+    """(eye, target): the mission area seen from beyond its -y edge."""
+    (x0, x1), (y0, y1) = mission.xlim, mission.ylim
+    return (((x0 + x1) / 2, y0 - 0.6 * (y1 - y0), 0.9 * max(x1 - x0, y1 - y0)),
+            ((x0 + x1) / 2, (y0 + y1) / 2, 0.0))
 
 # Initialized after Kit and PhysX start. Forces use the body's actual local COM.
 _body = None
@@ -361,6 +375,11 @@ def main():
                         help="Assumed PID braking response delay [s]; validate in PhysX")
     parser.add_argument("--safety-backup-brake-accel", type=float, default=.5)
     parser.add_argument("--safety-backup-brake-response", type=float, default=.25)
+    parser.add_argument("--realtime", action="store_true",
+                        help="Never run faster than wall-clock time (missions run somewhat slower; "
+                             "replay_mission.py replays a logged run at exactly 1x)")
+    parser.add_argument("--start-paused", action="store_true",
+                        help="Open the window paused; the run starts when Play is pressed")
     args = parser.parse_args()
     mission = nav_settings = None
     if args.mission:
@@ -390,6 +409,8 @@ def main():
         parser.error("--hover-seconds must be positive and finite")
     if args.steps < 0:
         parser.error("--steps cannot be negative")
+    if args.start_paused and args.headless:
+        parser.error("--start-paused waits for the window's Play button: run without --headless")
     if not math.isfinite(args.target_z) or args.target_z <= 0:
         parser.error("--target-z must be positive and finite")
     if (args.demo or args.csv) and args.mode not in MOTOR_MODES:
@@ -418,7 +439,7 @@ def main():
 
     from isaacsim import SimulationApp
 
-    app = SimulationApp({"headless": args.headless})  # False by default.
+    app = SimulationApp({"headless": args.headless} if args.headless else GUI_CONFIG)
     logger = ranger_logger = None
     demo = None
     csv_path = None
@@ -428,14 +449,11 @@ def main():
             sim, controller = setup_simulation(args.mode, args.target_z, noise=args.noise == "on", seed=args.seed,
                                                **ranger_kwargs)
         else:
-            (x0, x1), (y0, y1) = mission.xlim, mission.ylim
-            overview = (((x0 + x1) / 2, y0 - 0.6 * (y1 - y0), 0.9 * max(x1 - x0, y1 - y0)),
-                        ((x0 + x1) / 2, (y0 + y1) / 2, 0.0))
             sim, controller = setup_simulation(
                 args.mode, args.target_z, noise=args.noise == "on", seed=args.seed, **ranger_kwargs,
                 scene_path=SIM_DIR / "scenes" / mission.scene,
-                initial_position=(mission.start[0], mission.start[1], INITIAL_POSITION[2]),
-                camera=overview, ekf_initial_xy_yaw=(mission.start[0], mission.start[1], 0.0))
+                initial_position=(mission.start[0], mission.start[1], MISSION_START_Z_M),
+                camera=mission_camera(mission), ekf_initial_xy_yaw=(mission.start[0], mission.start[1], 0.0))
         if mission is not None:
             from flight_demo import FlightLog
             from mission_flight import WedgeBugMission
@@ -483,6 +501,11 @@ def main():
             print(f"Ranger CSV: {ranger_path}", flush=True)
         target = {"position_m": (INITIAL_POSITION[0], INITIAL_POSITION[1], args.target_z)}
         print_every = round(1.0 / (PRINT_HZ * PHYSICS_DT))
+        if args.start_paused:
+            sim.pause()  # no physics step has run: Play starts the run from the beginning
+            print("Paused: press Play in the Isaac Sim window to start", flush=True)
+        pace_origin = None  # --realtime: the wall-clock time of simulation time 0
+        behind_s = 0.0      # --realtime: how far the simulation fell behind the wall clock
         steps = 0
         needs_reset = False
         reported = False
@@ -490,6 +513,7 @@ def main():
             # Continue processing window events while the timeline is paused.
             if not sim.is_playing():
                 needs_reset = needs_reset or sim.is_stopped()
+                pace_origin = None
                 sim.render()
                 continue
             if needs_reset:
@@ -497,6 +521,7 @@ def main():
                     ranger_logger.close()  # Persist counts before sensor reset.
                 reset_runtime(sim, controller)
                 steps = 0
+                behind_s = 0.0
                 needs_reset = False
                 reported = False
                 if demo is not None:
@@ -537,8 +562,20 @@ def main():
                     print(f"Ranger [mm] sample t={_ranger.latest[0]['sample_time_s']:.3f}: {values}", flush=True)
             if steps % RENDER_EVERY == 0:
                 sim.render()  # UI/render update only, with physics disabled.
+                if args.realtime:
+                    # Wait while ahead of the wall clock. When behind, carry on from there
+                    # (re-anchor) rather than racing to catch up.
+                    now = time.perf_counter()
+                    if pace_origin is None or now > pace_origin + steps * PHYSICS_DT:
+                        if pace_origin is not None:
+                            behind_s += now - (pace_origin + steps * PHYSICS_DT)
+                        pace_origin = now - steps * PHYSICS_DT
+                    time.sleep(pace_origin + steps * PHYSICS_DT - now)
             if mission is not None and demo.done and not reported:
                 print(f"Mission summary: {demo.summary()}", flush=True)
+                if args.realtime:
+                    print(f"Real time: {steps * PHYSICS_DT:.1f} s simulated in "
+                          f"{steps * PHYSICS_DT + behind_s:.1f} s of wall-clock time", flush=True)
                 write_mission_summary(demo, csv_path)
                 reported = True
             if args.steps and steps >= args.steps:

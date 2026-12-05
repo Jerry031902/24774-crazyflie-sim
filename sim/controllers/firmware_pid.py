@@ -208,7 +208,14 @@ class FirmwarePIDController(Controller):
             setattr(sp.mode, axis, cf.modeDisable)
         sp.timestamp = self.firmware_state.position.timestamp
         sp.velocity_body = False
-        if "attitude_legacy_deg" in target:
+        if target.get("motors_off"):
+            # The all-zero setpoint of the WedgeBug app's stopMotors() (and the commander's
+            # default before takeoff): every mode disabled, thrust 0. controllerPid then
+            # outputs zero and resets its PIDs (controller_pid.c).
+            sp.thrust = 0
+            sp.attitude.roll = sp.attitude.pitch = sp.attitude.yaw = 0.0
+            sp.attitudeRate.roll = sp.attitudeRate.pitch = sp.attitudeRate.yaw = 0.0
+        elif "attitude_legacy_deg" in target:
             angles = vector3(target["attitude_legacy_deg"])
             collective = float(target["collective_command"])
             if not math.isfinite(collective) or not 0 <= collective <= 65535:

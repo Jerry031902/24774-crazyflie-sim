@@ -84,6 +84,8 @@ The same mission file flies in Isaac Sim, in MATLAB and in the 2-D sim. Without 
 /isaac-sim/python.sh sim/run_sim.py --mode ekf_closed_loop --mission real/missions/one_box.json --headless --seed 1
 #   -> build/missions/one_box_ekf_closed_loop_seed1.csv; add --baseline for the baseline navigator
 #   Sensor noise is the only random part, so repeat with --seed 2, 3, ... (5 seeds to match 5 drone runs)
+# Watch or screen-record a logged Isaac run at 1x, on the host: replays that CSV in the Isaac Sim window
+sim/show_mission.sh one_box 1
 # 2-D sim, any Python with numpy
 python3 sim/navigation/sim2d.py --mission real/missions/one_box.json --csv build/missions/one_box_2d.csv
 ```
@@ -166,9 +168,9 @@ The log group `wedgebug` holds:
 
 - **Invalid vs. no return.** The stock Multi-ranger driver writes 32767 mm for any reading that is not `RANGE_VALID`, so on the drone "invalid" and "nothing in range" both reach the navigator as `inf`. The sim can tell them apart (`NaN` for invalid).
 - **Frame timing.** A frame counts as new once all four horizontal sensors have been rewritten. It is paired with the yaw from `latency` (0.1 s) earlier, the sim's ranger model. That delay is not measured on this deck. If sweeps look rotated, adjust `latency`.
-- **Floor in the cone.** Each sensor sees a 27° cone. At height h, its lower edge meets the floor about h / tan(13.5°) ≈ 4.2·h ahead: 2.1 m at 0.5 m height, more when pitched forward. The sim flies at 1.0 m, where this is just past the 4 m range. If F reads about 2 m over open floor, fly higher. Obstacles need to cover the cone at flight height, so make them clearly taller than the flight height.
+- **Floor in the cone.** Each sensor sees a 27° cone. At height h, its lower edge meets the floor about h / tan(13.5°) ≈ 4.2·h ahead: 2.1 m at 0.5 m height, more when pitched forward. Isaac Sim's cones hit the floor too: flying the 0.5 m mission files, its front sensor reads about 2.1 m over open floor (median 2.12 m on `straight`). MATLAB and the 2-D sim work in the horizontal plane and never see the floor. If F reads about 2 m over open floor, fly higher. Obstacles need to cover the cone at flight height, so make them clearly taller than the flight height.
 - **No Safety layer.** The Primary/Backup range supervisor in [sim/safety](../../sim/safety) is not on the drone. The navigator's own stopping rules (`kStop`, `dWall`, `dClose`) and the coarse guards above are all there is.
-- **Takeoff and settle.** The app ramps from the floor and settles within 0.10 m / 0.10 m/s. The sim commands the height directly and uses 0.05 / 0.05.
+- **Sequence.** Isaac Sim missions (`sim/mission_flight.py`) fly this app's sequence at its 50 Hz, with the same thresholds and timeouts: preflight on the floor with the motors off, 0.2 m/s ramp, settle, navigate, arrive, hold `holdTime`, land at 0.2 m/s, stop. They also have the fence/`zMax`, `maxTime` and ranger-stale guards. Not modelled in the sim: the radio link, battery, up-sensor stop and supervisor. The sim's drone arms at once, as a Crazyflie 2.x auto-arms. MATLAB and the 2-D simulator have no takeoff or landing: they start navigating at the start point.
 
 ## Host test
 

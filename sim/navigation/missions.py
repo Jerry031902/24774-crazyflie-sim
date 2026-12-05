@@ -47,6 +47,7 @@ class Mission:
     psi0_deg: float = 0.0           # takeoff heading, counter-clockwise from +x [deg]
     fence: tuple = None             # (xmin, xmax, ymin, ymax): the drone lands outside it
     max_time: float = None          # navigation time limit [s]; None: params t_max
+    hold_time: float = 2.0          # hover at the goal before landing [s], the drone's wedgebug.holdTime
     nav: dict = field(default_factory=dict)  # navigator settings by drone name, e.g. {"vCruise": 0.3}
     source: str = None              # the JSON file it came from
 
@@ -129,7 +130,8 @@ def load_mission(path):
         goal=tuple(float(v) for v in m["goal"]),
         scene=f"mission_{name}.usd",
         height=float(m.get("height", 0.5)), psi0_deg=float(m.get("psi0_deg", 0.0)), fence=fence,
-        max_time=float(m.get("max_time", 120.0)), nav=dict(m.get("nav", {})), source=str(path),
+        max_time=float(m.get("max_time", 120.0)), hold_time=float(m.get("hold_time", 2.0)),
+        nav=dict(m.get("nav", {})), source=str(path),
     )
 
 
