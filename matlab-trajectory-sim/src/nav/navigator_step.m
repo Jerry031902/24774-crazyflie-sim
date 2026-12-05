@@ -166,6 +166,15 @@ if ~nav.facing
     cmd = command(1, 0, (speed < p.nav.v_turn) * yaw_command(err, p));
     return
 end
+if isfield(nav, 'ranger_frame') && abs(wrap_to_pi(nav.ranger_frame.psi - psi)) > deg2rad(5)
+    % Lined up, but the latest frame was measured at another heading: a frame
+    % is 0.1-0.2 s old, and the yaw can still be swinging after a turn. A
+    % reading of an obstacle just turned away from would block a clear way
+    % (and the sweep, finding it clear, hands straight back). Hold, nose on
+    % the point, until a frame measured at this heading.
+    cmd = command(1, 0, yaw_command(err, p));
+    return
+end
 
 front = ranges(1);
 known = ~isnan(front);

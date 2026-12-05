@@ -13,8 +13,10 @@ outputs are the Crazyflie hover setpoint without height:
     frame    the ranger measurement those ranges came from (RangerFrame, or
              safety.core.RangeFrame): its sequence number and the yaw when it
              was measured. With it, sweeps log each measurement once at that
-             yaw, wall-following fits the wall's direction, and the final
-             slide onto a target is replaced by flying nose first.
+             yaw, wall-following fits the wall's direction, the final slide
+             onto a target is replaced by flying nose first, and once lined
+             up with a point the drone waits for a frame measured at that
+             heading before acting on the front reading.
     u_body   commanded velocity [forward, left] in the body frame [m/s]
     yaw_rate commanded yaw rate [rad/s], counter-clockwise positive
 
@@ -260,6 +262,14 @@ class WedgeBugNavigator:
         if not self.facing:
             # Not facing the point: stop, then turn on the spot until lined up.
             return _Command(1, 0.0, (speed < nav.v_turn) * self._yaw_command(err)), ""
+        frame = self.ranger_frame
+        if frame is not None and abs(wrap_to_pi(frame.yaw - psi)) > math.radians(5):
+            # Lined up, but the latest frame was measured at another heading: a
+            # frame is 0.1-0.2 s old, and the yaw can still be swinging after a
+            # turn. A reading of an obstacle just turned away from would block a
+            # clear way (and the sweep, finding it clear, hands straight back).
+            # Hold, nose on the point, until a frame measured at this heading.
+            return _Command(1, 0.0, self._yaw_command(err)), ""
 
         front = ranges[0]
         known = not math.isnan(front)

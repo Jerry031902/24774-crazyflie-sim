@@ -233,6 +233,14 @@ static command_t flyTo(wedgebug_t* nav, const float* pos, float psi, float speed
     // Not facing the point: stop, then turn on the spot until lined up.
     return command(1, 0.0f, speed < p->vTurn ? yawCommand(p, err) : 0.0f);
   }
+  if (nav->timestampedRanges && fabsf(wrapToPi(nav->rangerSampleYaw - psi)) > DEG_TO_RAD(5.0f)) {
+    // Lined up, but the latest frame was measured at another heading: a frame
+    // is 0.1-0.2 s old, and the yaw can still be swinging after a turn. A
+    // reading of an obstacle just turned away from would block a clear way
+    // (and the sweep, finding it clear, hands straight back). Hold, nose on
+    // the point, until a frame measured at this heading.
+    return command(1, 0.0f, yawCommand(p, err));
+  }
 
   const float front = r[0];
   const bool known = !isnan(front);

@@ -151,6 +151,57 @@ class ReadingRuleTests(unittest.TestCase):
         self.assertTrue(math.isinf(nav._free_toward(np.array([2.0, 0.0]), np.full(4, math.inf))))
 
 
+class TurnOnTheSpotTests(unittest.TestCase):
+    """Lined up with a point: act on a frame measured at that heading.
+
+    Isaac one_box seed 2: the yaw was still swinging when the drone lined up
+    with the goal, so the latest frame (measured 0.1-0.2 s earlier, 10-25 deg
+    off) still saw the box it had just turned away from. Each time, GO_TO_GOAL
+    stopped and swept, the sweep found the way clear, and it turned back: a
+    60 s loop beside the box until the time limit.
+    """
+
+    SIDES = [2.0, 2.0, 2.0]                         # left, back, right: nothing near
+
+    def navigator(self, backend):
+        from navigation.firmware_nav import make_navigator
+        return make_navigator(backend, (0, 0), [(5, 0)], default_params())
+
+    def step(self, nav, frame, t, velocity=(0.0, 0.0)):
+        """At the origin, facing the goal along +x; stopped unless velocity is given."""
+        return nav.step(np.array([0.0, 0.0, *velocity]), 0.0, frame.ranges, t, frame)
+
+    def test_holds_for_a_frame_measured_at_the_new_heading(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                mid_turn = RangerFrame(1, 0.0, math.radians(20), np.array([0.7, *self.SIDES]))
+                u, _ = self.step(nav, mid_turn, 0.1)
+                self.assertEqual(nav.mode, "GO_TO_GOAL")    # not blocked by where it was looking
+                np.testing.assert_allclose(u, [0, 0])
+                u, _ = self.step(nav, RangerFrame(2, 0.1, 0.0, np.array([2.1, *self.SIDES])), 0.2)
+                self.assertEqual(nav.mode, "GO_TO_GOAL")
+                self.assertAlmostEqual(u[0], nav.p.nav.v_cruise, places=5)
+
+    def test_an_obstacle_at_the_new_heading_still_blocks(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.step(nav, RangerFrame(1, 0.0, math.radians(20), np.array([2.1, *self.SIDES])), 0.1)
+                u, _ = self.step(nav, RangerFrame(2, 0.1, math.radians(1), np.array([0.7, *self.SIDES])), 0.2)
+                self.assertEqual((nav.mode, nav.phase), ("AVOID", "sweep"))
+                np.testing.assert_allclose(u, [0, 0])
+
+    def test_a_frame_a_few_degrees_off_counts(self):
+        # Yaw jitter, or the nose kept on the point while flying: no hold.
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                frame = RangerFrame(1, 0.0, math.radians(4), np.array([2.1, *self.SIDES]))
+                u, _ = self.step(nav, frame, 0.1, velocity=(0.3, 0.0))
+                self.assertAlmostEqual(u[0], nav.p.nav.v_cruise, places=5)
+
+
 class NavigationTests(unittest.TestCase):
     def test_matlab_main_mission_matches_matlab_results(self):
         # Default (bench-measured, 2 mm) ranger noise: 74.4 s, closest gap 0.13 m
