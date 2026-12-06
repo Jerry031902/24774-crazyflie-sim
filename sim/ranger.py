@@ -4,8 +4,10 @@ Firmware: src/deck/drivers/src/multiranger.c:99-105,134-143 (invalid/rate),
 src/modules/src/range.c:38-43,66-86 (uint16 millimeters and direction names).
 Hardware: https://www.bitcraze.io/products/multi-ranger-deck/ (five axes, 4 m,
 datasheet drawing for sensor positions) and the ST VL53L1X datasheet (27 deg
-field of view). Each sensor reports the nearest hit in its cone of rays.
-matlab-trajectory-sim/src/sensors/read_rangers.m is the same model in 2-D.
+field of view). Each sensor reports the nearest hit in its cone of rays; the cone
+is the EFFECTIVE view measured on the real deck (RANGER_FOV_RAD), not the
+datasheet's 27 deg. matlab-trajectory-sim/src/sensors/read_rangers.m is the same
+model in 2-D, still with the 27 deg cone.
 """
 
 import csv
@@ -32,8 +34,17 @@ RANGER_BIAS_M = 0.0
 RANGER_DELAY_MS = RANGER_PERIOD_MS
 RANGER_SEED = 7
 # VL53L1X full field of view with its default 16x16 SPAD ROI, which the driver
-# never changes. RANGER_CONE_RAYS spans the cone's width, as p.ranger.n_rays.
-RANGER_FOV_RAD = math.radians(27)
+# never changes.
+RANGER_DATASHEET_FOV_RAD = math.radians(27)
+# Effective view, measured on the real deck (bench sweep 2026-12-06,
+# real/ranger_sweep.py: front sensor, 23 in box at 1.0 m, turned past both
+# edges). A box already in view is reported until the sensor axis is about
+# 2 deg past its edge; nearest hit in the full 27 deg cone keeps it to 13.5 deg
+# past, and also reports slivers at the cone's edge (a box corner) and the floor
+# (2.1 m ahead at 0.5 m height) that the real sensor never reported. Not
+# modelled: a box coming INTO view is reported only once it covers the axis by
+# another 6-10 deg. RANGER_CONE_RAYS spans the cone's width, as p.ranger.n_rays.
+RANGER_FOV_RAD = math.radians(4)
 RANGER_CONE_RAYS = 9
 
 # Body frame: X forward, Y left, Z up. Axis names follow range.c.
@@ -239,14 +250,18 @@ class MultiRanger:
 
     def settings(self):
         return {"model": "nearest_hit_in_ray_cone", "period_ms": RANGER_PERIOD_MS,
-                "fov_deg": math.degrees(self.fov_rad), "cone_rays": self.cone_rays,
+                "fov_deg": math.degrees(self.fov_rad), "datasheet_fov_deg": math.degrees(RANGER_DATASHEET_FOV_RAD),
+                "fov_basis": ("effective view measured on the real deck (bench sweep 2026-12-06)"
+                              if math.isclose(self.fov_rad, RANGER_FOV_RAD) else "set by the caller"),
+                "cone_rays": self.cone_rays,
                 "rays_per_sensor": len(self.rays_body["front"]),
                 "max_distance_m": self.max_distance_m, "invalid_mm": RANGER_INVALID_MM,
                 "noise": self.noise, "noise_std_m": self.std_m, "bias_m": self.bias_m,
                 "delay_ms": self.delay_ms, "seed": self.seed,
                 "origins_body_m": {k: v.tolist() for k, v in self.origins.items()},
                 "directions_body": RANGER_DIRECTIONS_BODY,
-                "assumptions": "datasheet sensor positions, unmeasured heights; nearest hit in the cone; "
+                "assumptions": "datasheet sensor positions, unmeasured heights; nearest hit in the effective cone "
+                               "(no late take-up of a target coming into view); "
                                "no material/lighting/status/dropout model; no avoidance"}
 
 

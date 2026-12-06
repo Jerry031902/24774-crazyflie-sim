@@ -18,6 +18,8 @@ The host side lives in [real/](../../real): `wedgebug_mission.py` uploads a miss
 | [build.sh](build.sh), [Makefile](Makefile), [app-config](app-config) | Build and flash |
 | [test/](test) | Host test: the app compiled against stubs and flown in a 2-D world |
 | [real/wedgebug_mission.py](../../real/wedgebug_mission.py) | Host runner: upload, start, log, abort |
+| [real/record_landing.py](../../real/record_landing.py) | Add or correct a run's tape-measured landing position |
+| [real/ranger_sweep.py](../../real/ranger_sweep.py) | Bench sweep test: how far past a target's edge each Multi-ranger sensor still sees it, and its range |
 | [real/missions/](../../real/missions) | Mission files (same fields as `sim/navigation/missions.py`) |
 | [real/plot_wedgebug.py](../../real/plot_wedgebug.py) | Plot a recorded run |
 
@@ -65,12 +67,14 @@ Run each step from the repo root with the Python that has cflib (`real/requireme
    - go round the shorter side and reach (4, 0).
 4. **Then:** waypoints (`--target` repeated, or a mission file), walls long enough to force wall-following, `--baseline` against the default timestamped frames, and the `--nav` settings.
 
-The mission files in `real/missions/` set `"nav": {"vCruise": 0.5, "vFollow": 0.3}`, the sim defaults. For a first, cautious flight of a new mission, add `--nav vCruise=0.3 --nav vFollow=0.2` (more time to react). The drone, Isaac Sim, MATLAB and the 2-D sim all read that block, so every run of a mission flies the same speeds; `--nav` overrides it for one run (pass the same `--nav` to the sims).
+The mission files in `real/missions/` set `"nav": {"vCruise": 0.5, "vFollow": 0.3}`, the sim defaults. For a first, cautious flight of a new mission, add `--nav vCruise=0.3 --nav vFollow=0.2` (more time to react). The drone, Isaac Sim, MATLAB and the 2-D sim all read that block, so every run of a mission flies the same speeds; `--nav` overrides it for one run (pass the same `--nav` to the sims). The obstacle missions also set `"rangerFov": 0.0698` and `"sweepRate": 0.6981`: the navigator assumes the Multi-ranger's measured 4° effective view (the default is now the same) and sweeps at 40°/s, at most 4° per 100 ms reading, so a sweep leaves no gaps. With the datasheet 27° it moved every edge it swept about 13.5° too far inwards on the real deck, passed obstacles about 20 cm too close and picked sides almost at random at Box A in two_boxes. Runs flown with 27° are labelled `fov27` and left out of the default comparison.
 
 Each run writes `real/data/<UTC time>_wedgebug_<name>/` containing:
-- `meta.json`: the mission, every parameter, firmware revision and events;
+- `meta.json`: the mission, every parameter, firmware revision, events and the tape-measured landing;
 - `wb_state.csv`, `wb_cmd.csv`, `estimate.csv`, `status.csv`;
 - `console.txt`: the drone's console.
+
+After a flight that lands, the runner asks where the drone really landed, since its own position is a drifting Flow-deck estimate. Tape-measure from the goal mark on the floor to the centre of the drone, then type how far past the goal (+) or short of it (−), and how far right (+) or left (−) as seen from the start, in cm or inches, e.g. `12 -3` (12 cm past, 3 cm left) or `6in -1.5in`. One number records the straight-line distance only, and Enter skips. It is saved in `meta.json` as `landing_measured`. `python real/record_landing.py real/data/<run> 12 -3` adds or corrects it later (`--distance 13` for a distance only, `--clear` to remove it); `--no-measure` stops the runner asking.
 
 Plot a run with `python real/plot_wedgebug.py real/data/<run>`. It needs matplotlib.
 
@@ -91,7 +95,7 @@ python3 sim/navigation/sim2d.py --mission real/missions/one_box.json --csv build
 % MATLAB, in matlab-trajectory-sim: writes build/missions/one_box_matlab.csv
 run_json_mission('one_box')
 ```
-Then `python3 real/compare_runs.py real/missions/one_box.json` finds every drone run, Isaac Sim, MATLAB and 2-D run of that mission. It writes `build/compare/one_box.png` (paths, navigator mode and front range against time from the start of navigation) `build/compare/one_box_summary.csv` (per run: reached the goal, collided, time to goal, sweeps, where it first stopped, widest swing each side, path length, end error, closest clearance, closest side and front readings) and `build/compare/one_box_groups.csv` (the same as mean / sd / min / max over all drone runs, all Isaac seeds, ...). `--only drone,isaac` compares just those two; drone runs flown with another height or `nav` settings than the file's are left out unless `--any-settings`. The drone's positions are its Flow-deck estimate, so its end error and clearance are only as good as that estimate; measure where it really landed with a tape.
+Then `python3 real/compare_runs.py real/missions/one_box.json` finds every drone run, Isaac Sim, MATLAB and 2-D run of that mission. It writes `build/compare/one_box.png` (left: each run's path until it reaches the 10 cm goal circle; right: a close-up of where each run landed, true landing × joined to where its own estimate said ○), `build/compare/one_box_detail.png` (navigator mode and front range against time from the start of navigation), `build/compare/one_box_summary.csv` (per run: reached the goal, collided, time to goal, sweeps, where it first stopped, widest swing each side, path length, end error, closest clearance, closest side and front readings) and `build/compare/one_box_groups.csv` (the same as mean / sd / min / max over all drone runs, all Isaac seeds, ...). `--only drone,isaac` compares just those two; drone runs flown with another height or `nav` settings than the file's are left out unless `--any-settings`. The drone's positions are its Flow-deck estimate, so its end error and clearance are only as good as that estimate. `landing_error_m` is where each run really landed, as distance from the goal: the drone's tape measurement and Isaac's true touchdown point (full-sequence runs). `landing_est_error_m` is where each one's own estimate said it landed; on the drone the gap between the two is Flow-deck error.
 
 ## Mission frame and placement
 
@@ -120,6 +124,8 @@ While the app flies, its setpoints use priority `COMMANDER_PRIORITY_EXTRX`, so *
 | Ctrl+C a second time | Emergency stop (`cf.supervisor.send_emergency_stop()`): motors off at once, the drone drops. Reboot needed |
 | A hand held over the top (up sensor < `upStop` for 0.3 s) | Lands |
 | cfclient: set `wedgebug.start` to 0 | Lands |
+
+The log stream can stop mid-run while the radio link and the drone's console stay up (seen once on a straight run). The app does not need it: the drone flies on and lands by itself. `wedgebug_mission.py` then prints a warning, ends the run when the console reports `mission ended`, takes the result from the console, and still asks for the tape measurement. The run is marked `telemetry_stalled` in `meta.json` and `compare_runs.py` leaves it out (a gap it recovers from is not marked). Do not press Ctrl+C twice on a drone that is already down: the emergency stop locks it until it is rebooted.
 
 The guards below also land the drone. `wedgebug.reason` says why a mission ended:
 
@@ -166,7 +172,7 @@ The log group `wedgebug` holds:
 
 - **Invalid vs. no return.** The stock Multi-ranger driver writes 32767 mm for any reading that is not `RANGE_VALID`, so on the drone "invalid" and "nothing in range" both reach the navigator as `inf`. The sim can tell them apart (`NaN` for invalid).
 - **Frame timing.** A frame counts as new once all four horizontal sensors have been rewritten. It is paired with the yaw from `latency` (0.1 s) earlier, the sim's ranger model. That delay is not measured on this deck. If sweeps look rotated, adjust `latency`.
-- **Floor in the cone.** Each sensor sees a 27° cone. At height h, its lower edge meets the floor about h / tan(13.5°) ≈ 4.2·h ahead: 2.1 m at 0.5 m height, more when pitched forward. The sim flies at 1.0 m, where this is just past the 4 m range. If F reads about 2 m over open floor, fly higher. Obstacles need to cover the cone at flight height, so make them clearly taller than the flight height.
+- **What the sensor sees.** The VL53L1X's datasheet field of view is 27°, but the deck only reports a target that fills much of it. Bench sweep (`real/ranger_sweep.py`, 23 in box at 1 m): a box in view is reported until the sensor axis is about 2° past its edge, and a box coming into view only once it covers the axis by another 6-10°. So place obstacles squarely in the drone's path (an edge a few cm beside the flight line is not seen), and expect no readings of the floor or of corners at the side of the view. Isaac Sim's ranger model uses this ±2° effective view (`sim/ranger.py`), and the navigator assumes it (`rangerFov` = 4°). Obstacles still need to be taller than the flight height. A narrow view has one blind case: approaching an inside corner diagonally (the 2-D test's L of rectangles), the corner is never squarely ahead and the drone flies into it, whatever the navigator assumes, so approach obstacles head-on.
 - **No Safety layer.** The Primary/Backup range supervisor in [sim/safety](../../sim/safety) is not on the drone. The navigator's own stopping rules (`kStop`, `dWall`, `dClose`) and the coarse guards above are all there is.
 - **Takeoff and settle.** The app ramps from the floor and settles within 0.10 m / 0.10 m/s. The sim commands the height directly and uses 0.05 / 0.05.
 

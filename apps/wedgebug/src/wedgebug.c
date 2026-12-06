@@ -823,7 +823,7 @@ static command_t avoid(wedgebug_t* nav, const float* pos, float psi, float speed
 
 void wedgebugDefaultParams(wedgebugParams_t* p) {
   p->yawRateMax = DEG_TO_RAD(180.0f);
-  p->rangerFov = DEG_TO_RAD(27.0f);
+  p->rangerFov = DEG_TO_RAD(4.0f);   // measured effective view of the Multi-ranger, not the datasheet 27 deg (sim/RANGER.md)
   p->rangerRangeMax = 4.0f;
   p->vCruise = 0.5f;
   p->vFollow = 0.3f;
@@ -833,7 +833,7 @@ void wedgebugDefaultParams(wedgebugParams_t* p) {
   p->yawFreeRadius = 0.2f;
   p->dSweep = 1.0f;
   p->sweepHalf = DEG_TO_RAD(45.0f);
-  p->sweepRate = DEG_TO_RAD(60.0f);
+  p->sweepRate = DEG_TO_RAD(40.0f);  // <= rangerFov per 100 ms ranger period: no gaps between readings
   p->edgeJump = 0.5f;
   p->passMargin = 0.4f;
   p->tangentClearance = 0.5f;

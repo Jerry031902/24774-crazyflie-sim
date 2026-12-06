@@ -16,7 +16,8 @@ Verified by repository and installed Isaac Sim 5.1 source inspection:
 | 100 ms nominal task interval (10 Hz) | `src/deck/drivers/src/multiranger.c:134-143`; hardware also waits for data-ready sequentially |
 | Invalid reading = 32767 mm | `multiranger.c:99-105`; default accepts only RANGE_VALID status |
 | Nominal range up to 4 m, accuracy "within a few millimeters" | [Bitcraze Multi-ranger specification](https://www.bitcraze.io/products/multi-ranger-deck/); real range depends on surface and light |
-| 27° full field of view | ST VL53L1X datasheet (DS12385), default 16x16 SPAD ROI; `src/drivers/src/vl53l1x.c` never sets an ROI |
+| 27° full field of view (datasheet) | ST VL53L1X datasheet (DS12385), default 16x16 SPAD ROI; `src/drivers/src/vl53l1x.c` never sets an ROI. The model uses the measured **effective** view instead, below |
+| Effective view ±2° (bench-measured) | `real/ranger_sweep.py`, 2026-12-06: front sensor turned past both edges of a 23 in box at 1.0 m. A box in view is reported until the axis is ~2° past its edge (nearest hit in 27° keeps it to 13.5°); a box coming into view only once it covers the axis by another 6-10° (not modelled). The real sensor also never reported the floor at 0.5 m height |
 | Delivery one period after measurement start | `multiranger.c:84-112,136-143` reads each result and restarts the sensor every 100 ms; ST defaults left by `vl53l1xInit` are long mode and a 41 ms timing budget (`src/lib/vl53l1/core/src/vl53l1_api.c`, `VL53L1_StaticInit`/`VL53L1_SetPresetMode`) |
 | Sensor positions | [Multi-ranger datasheet](https://www.bitcraze.io/documentation/hardware/multi_ranger_deck/multi_ranger_deck-datasheet.pdf) drawing: side sensor faces 32.5 mm apart front-back, 32.6 mm left-right; up sensor at the deck centre |
 | Body frame | X forward, Y left, Z up, same as the existing sim |
@@ -30,12 +31,18 @@ stop after a self hit. World-aligned bounding boxes are printed by the smoke tes
 
 The following are explicit approximations, not hardware-calibrated claims:
 
-- Each sensor casts a grid of rays clipped to its 27° cone (49 rays with the
-  default `RANGER_CONE_RAYS = 9`) and reports the nearest hit. The real sensor
-  reports one distance from a signal histogram over its whole field of view;
-  nearest-hit is a conservative approximation. Because the cone is 3-D, a tilted
-  drone can see the floor within 4 m (below about 0.93 m altitude even when level).
-  The cone's horizontal row is exactly the 2-D fan in `read_rangers.m`.
+- Each sensor casts a grid of rays clipped to its cone (49 rays with the
+  default `RANGER_CONE_RAYS = 9`) and reports the nearest hit. The cone is the
+  measured effective view, `RANGER_FOV_RAD` = 4° (±2°), not the datasheet 27°
+  (`RANGER_DATASHEET_FOV_RAD`, which the earlier runs used): the real sensor
+  reports one distance from a signal histogram over its whole field of view and
+  only returns a target that fills much of it, so nearest-hit over the full 27°
+  saw box corners, edge slivers and the floor that the real deck never reported.
+  The late take-up of a target coming into view is not modelled. The navigator assumes
+  the same 4° (`rangerFov`, `p.ranger.fov`, which is also the 2-D sim's fan) and sweeps
+  at 40°/s so its 100 ms readings leave no gaps; MATLAB's `read_rangers.m` still uses 27°.
+  At 4° an inside corner approached diagonally is never squarely ahead and is not seen
+  (2-D test: L of rectangles, collides with any assumed cone): a real deck limitation.
   `fov_rad=0` gives the previous single centre ray.
 - No reflectivity, transparent materials, ambient-light sensitivity, multipath,
   sensor crosstalk, or random invalid-status model. Rays intersect collision

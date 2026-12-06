@@ -1,6 +1,6 @@
 {
   "name": "two_boxes",
-  "description": "Slalom between two 23 x 23 in boxes (0.584 x 0.584 m, 1 m tall). BoxA: near face 1.20 m ahead, spanning 0.06-0.64 m right of the line. BoxB: near face 2.90 m ahead, spanning 0.16-0.74 m left of the line. 2-D sim, default navigator at this file's height and speeds: stops 1 m short of BoxA (x = 0.2), goes round BoxA on its left (out to y = +0.6) and BoxB on its right (to y = -0.35), flying between them; 2 sweeps; goal in about 22 s. With either box moved up to 5 cm and the heading 3 deg off it still flies between them, in up to 25 s, clearing both boxes by at least 0.18 m. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
+  "description": "Slalom between two 23 x 23 in boxes (0.584 x 0.584 m, 1 m tall). BoxA: near face 1.20 m (47.2 in) ahead, spanning 0.094 m (3.7 in) LEFT to 0.49 m (19.3 in) RIGHT of the line. BoxB: near face 2.90 m (114.2 in) ahead, spanning 0.16-0.74 m (6.2-29.2 in) LEFT of the line. BoxA was 6 in further right (inner edge 2.3 in right of the line) until 2026-12-06: the real Multi-ranger did not see it from the flight line, since it filled only the edge of the 27 deg view, so it moved to sit squarely in front of the drone. 2-D sim, default navigator at this file's settings (measured 4 deg ranger view, 40 deg/s sweep): stops 1 m short of BoxA (x = 0.2), goes round BoxA on its left and BoxB on its right, flying between them; 2 sweeps; goal in about 24 s; clears both boxes by at least 0.23 m. The navigator assumes the Multi-ranger's measured 4 deg effective view (rangerFov) and sweeps at 40 deg/s (sweepRate), so its readings leave no gaps; the earlier runs used the datasheet 27 deg and 60 deg/s, which made it shave about 23 deg off every obstacle on the real deck. Robustness to a moved obstacle or heading error was checked for the 27 deg navigator only. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
   "start": [0.0, 0.0],
   "psi0_deg": 0,
   "waypoints": [],
@@ -10,8 +10,8 @@
   "max_time": 90,
   "hold_time": 2,
   "obstacles": [
-    {"kind": "box", "name": "BoxA", "center": [1.492, -0.35], "size": [0.584, 0.584], "height": 1.0},
+    {"kind": "box", "name": "BoxA", "center": [1.492, -0.198], "size": [0.584, 0.584], "height": 1.0},
     {"kind": "box", "name": "BoxB", "center": [3.192, 0.45], "size": [0.584, 0.584], "height": 1.0}
   ],
-  "nav": {"vCruise": 0.5, "vFollow": 0.3}
+  "nav": {"vCruise": 0.5, "vFollow": 0.3, "rangerFov": 0.0698, "sweepRate": 0.6981}
 }

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ranger import (MultiRanger, PhysXRaycaster, RangerLog, RayHit, RANGER_DIRECTIONS_BODY,
+from ranger import (MultiRanger, PhysXRaycaster, RangerLog, RayHit, RANGER_DATASHEET_FOV_RAD, RANGER_DIRECTIONS_BODY,
                     RANGER_INVALID_MM, RANGER_ORIGINS_BODY_M, RANGER_PERIOD_MS)
 
 
@@ -61,10 +61,20 @@ class RangerTests(unittest.TestCase):
             if abs(direction[2]) < 1e-9 and 9 < yaw < 11:
                 return RayHit(2, "/Post")
             return RayHit(3, "/Wall") if direction[0] > .9 else None
-        front = MultiRanger(cast).measure(truth(0))[0]
+        front = MultiRanger(cast, fov_rad=RANGER_DATASHEET_FOV_RAD).measure(truth(0))[0]
         self.assertEqual((front["range_mm"], front["hit_prim"]), (2000, "/Post"))
         single = MultiRanger(cast, fov_rad=0).measure(truth(0))[0]
         self.assertEqual((single["range_mm"], single["hit_prim"]), (3000, "/Wall"))
+        # The default, measured effective view (+/-2 deg) does not report a post 10 deg off the nose,
+        # as the real deck did not; a post 1.5 deg off it does.
+        default = MultiRanger(cast).measure(truth(0))[0]
+        self.assertEqual((default["range_mm"], default["hit_prim"]), (3000, "/Wall"))
+        def near_axis(origin, direction, distance):
+            yaw = math.degrees(math.atan2(direction[1], direction[0]))
+            if abs(direction[2]) < 1e-9 and 1 < yaw < 2.5:
+                return RayHit(2, "/Post")
+            return RayHit(3, "/Wall") if direction[0] > .9 else None
+        self.assertEqual(MultiRanger(near_axis).measure(truth(0))[0]["hit_prim"], "/Post")
 
     def test_default_origins_are_the_datasheet_sensor_faces(self):
         calls = []

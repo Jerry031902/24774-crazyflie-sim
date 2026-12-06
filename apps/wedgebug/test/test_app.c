@@ -8,7 +8,7 @@
  *     body velocity, height, absolute yaw or yaw rate) through first-order lags,
  *     standing in for the PID; the state estimate is the true state, no drift
  *   - an EKF frame that restarts at the drone's pose when the app resets it
- *   - a Multi-ranger: 27 deg cones of 9 rays, 4 m, whole millimetres plus 2 mm
+ *   - a Multi-ranger: 4 deg cones of 9 rays (the deck's measured effective view), 4 m, whole millimetres plus 2 mm
  *     noise, 32767 for nothing in range, measured every 100 ms and written
  *     100 ms later one direction after another, in multiranger.c's order
  *
@@ -386,7 +386,7 @@ static void ranger(void) {
       const float ox = drone.x + 0.0163f * cosf(a), oy = drone.y + 0.0163f * sinf(a);
       float r = INFINITY;
       for (int k = 0; k < 9; k++) {
-        r = fminf(r, castRay(ox, oy, a + (k - 4) * (27.0f * PI_F / 180.0f) / 8));
+        r = fminf(r, castRay(ox, oy, a + (k - 4) * (4.0f * PI_F / 180.0f) / 8));
       }
       measured[s][d] = r > 4.0f ? 32767.0f : fmaxf(0, roundf(r * 1000.0f + 2.0f * gauss()));
     }

@@ -16,16 +16,23 @@ Runs are found by default (a category given on the command line is not searched)
   MATLAB     build/missions/<name>_matlab.csv   (run_json_mission('<name>') in matlab-trajectory-sim)
   2-D        build/missions/<name>_2d*.csv      (sim/navigation/sim2d.py --mission ... --csv ...)
 
-Writes build/compare/<name>.png (paths; navigator mode and front range against
+Writes build/compare/<name>.png (left: each run's path until it reaches the
+goal circle, the navigator's 10 cm "goal reached"; right: a close-up of where
+each run landed around the goal, true landing x joined to where its own estimate
+said o), build/compare/<name>_detail.png (navigator mode and front range against
 time from the start of navigation), build/compare/<name>_summary.csv (one row
 per run) and build/compare/<name>_groups.csv (per group: every drone run, every
 Isaac seed of one mode, ...: n, how many reached the goal and collided, and
 mean / sd / min / max of each measure), and prints both.
 
 Per run: reached the goal; collided (drone: its supervisor reported a tumble or
-crash, or an emergency stop; sims: truth inside an obstacle); time to goal;
+crash, or an emergency stop; sims: the body edge inside an obstacle); time to goal;
 sweeps; x where it first stopped for an obstacle; widest swing left and right;
-path length; end error; closest obstacle clearance (estimate on the drone);
+path length; end error; where it really landed (drone: the tape measurement that
+wedgebug_mission.py / record_landing.py save in meta.json; Isaac: the true
+touchdown point in its summary) and where its estimate said it landed, both as
+distance from the goal; closest obstacle clearance (gap from the body edge, as in
+Isaac's summary: centre distance minus the 0.07 m body radius; estimate on the drone);
 closest side-ranger reading while navigating (a real, measured gap, also on the
 drone; it counts anything beside the drone, people included) and closest front
 reading.
@@ -51,6 +58,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "sim"))
 from navigation.geometry import Environment, obstacle_distance  # noqa: E402
 from navigation.missions import load_mission  # noqa: E402
+from navigation.params import default_params  # noqa: E402
 
 STATE_NAVIGATE, STATE_ARRIVE = 4, 5      # wedgebug.state on the drone
 REASON_SUPERVISOR = 14                   # wedgebug.reason: tumbled / crashed / locked / emergency stop
@@ -59,8 +67,16 @@ MODE_AVOID, MODE_DONE = 2, 3
 PHASE_SWEEP = 1
 INVALID_MM = 32766  # no return: the driver writes 32767 mm, range.c logs uint16(32.767f * 1000) = 32766
 TIMESTAMP_MODULUS = 1 << 24              # cflib log timestamps: 24-bit milliseconds
+BODY_RADIUS_M = default_params().radius  # 0.07 m, propellers included
 ISAAC_STRIDE = 20                        # Isaac rows are 1 ms; keep 50 Hz like the others
-COLORS = {"isaac": "tab:blue", "matlab": "tab:orange", "2d": "tab:green"}
+GOAL_TOL_M = default_params().nav.wp_tol  # 0.10 m: the navigator counts the goal reached within this
+SOURCE_COLORS = {"drone": "#257de0", "isaac": "#f47230", "2d": "#00b894", "matlab": "#f2a600"}  # palette slots 1-4
+TEXT, TEXT2, GRID, OBSTACLE = "#191919", "#666666", "#e6e6e6", "#d9d9d9"
+STYLE = {"font.size": 9, "axes.edgecolor": GRID, "axes.labelcolor": TEXT2, "xtick.color": TEXT2,
+         "ytick.color": TEXT2, "axes.titlecolor": TEXT, "axes.titlesize": 10, "axes.titleweight": "bold",
+         "axes.titlelocation": "left", "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6,
+         "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False, "legend.fontsize": 8.5,
+         "figure.facecolor": "#ffffff", "axes.facecolor": "#ffffff"}
 
 
 def read_columns(path, wanted):
@@ -86,11 +102,13 @@ def count_sweeps(phase):
 
 
 def run(label, source, file, t, x, y, mode, t_r, front, left, right, sweeps, result="", true_xy=None,
-        dashed=False, group=None, collided=None):
+        dashed=False, group=None, collided=None, landed=None):
+    """landed: {"xy": true touchdown (x, y) or None, "dist": true distance from the goal when only that is known,
+    "est_xy": the estimate's touchdown (x, y) or None, "from": "tape" / "truth"}."""
     return dict(label=label, source=source, file=str(file), t=np.asarray(t), x=np.asarray(x), y=np.asarray(y),
                 mode=np.asarray(mode), t_r=np.asarray(t_r), front=np.asarray(front), left=np.asarray(left),
                 right=np.asarray(right), sweeps=sweeps, result=result, true_xy=true_xy, dashed=dashed,
-                group=group or label, collided=collided)
+                group=group or label, collided=collided, landed=landed or {})
 
 
 def same_settings(meta, mission):
@@ -108,6 +126,9 @@ def load_drone(folder):
                                                 "wedgebug.x", "wedgebug.y", "wedgebug.sweeps"])
     c = read_columns(folder / "wb_cmd.csv", ["timestamp_ms", "range.front", "range.left", "range.right"])
     state = s.get("wedgebug.state", np.zeros(0))
+    if meta.get("telemetry_stalled"):   # wedgebug_mission.py: the log stream stopped mid-run
+        print(f"  skipped {folder.name}: its telemetry stopped during the flight", file=sys.stderr)
+        return None
     i0 = first_index(state == STATE_NAVIGATE)
     if i0 is None:
         print(f"  skipped {folder.name}: it never started navigating ({meta.get('status')})", file=sys.stderr)
@@ -126,6 +147,11 @@ def load_drone(folder):
     group = "drone" + (" baseline" if baseline else "")
     if cruise is not None:
         group += f" v{float(cruise):.2g}"
+    fov = params.get("wbnav", {}).get("rangerFov")
+    obstacles = (meta.get("mission") or {}).get("obstacles")
+    if obstacles and fov is not None and abs(math.degrees(float(fov)) - 4.0) > 0.5:  # before the measured 4 deg view;
+        # without obstacles the navigator never uses its cone, so the label would mean nothing
+        group += f" fov{math.degrees(float(fov)):.0f}"
     height = (meta.get("mission") or {}).get("height")
     if height is not None and not math.isclose(float(height), 0.5):
         group += f" h{float(height):.2g}"
@@ -134,15 +160,25 @@ def load_drone(folder):
     result = outcome.get("reason_text") or meta.get("status", "")
     # The supervisor's tumble/crash/emergency-stop ending; a double Ctrl+C (motors cut) has no reason code.
     collided = outcome.get("reason") == REASON_SUPERVISOR or result == "emergency stop"
+    aloft = np.flatnonzero(state >= STATE_NAVIGATE)          # NAVIGATE..LAND: the last is on the floor
+    landed = {"est_xy": (s["wedgebug.x"][aloft[-1]], s["wedgebug.y"][aloft[-1]])}
+    tape = meta.get("landing_measured")
+    if tape:                                                  # real/record_landing.py
+        landed["from"] = "tape"
+        if tape.get("x_m") is not None:
+            landed["xy"] = (tape["x_m"], tape["y_m"])
+        else:
+            landed["dist"] = tape.get("distance_m")
     return run(label, "drone", folder, t[keep], s["wedgebug.x"][keep], s["wedgebug.y"][keep],
                s["wedgebug.mode"][keep], tc[window], metres(c["range.front"][window]),
                metres(c["range.left"][window]), metres(c["range.right"][window]),
-               int(s["wedgebug.sweeps"][keep].max()), result, dashed=baseline, group=group, collided=collided)
+               int(s["wedgebug.sweeps"][keep].max()), result, dashed=baseline, group=group, collided=collided,
+               landed=landed)
 
 
 def load_isaac(path, name):
     d = read_columns(path, ["time_s", "x_m", "y_m", "nav_mode", "nav_phase", "nav_x_m", "nav_y_m",
-                            "range_front_m", "range_left_m", "range_right_m"])
+                            "range_front_m", "range_left_m", "range_right_m", "est_x_m", "est_y_m"])
     if "nav_mode" not in d:
         print(f"  skipped {path.name}: not a --mission flight log", file=sys.stderr)
         return None
@@ -159,10 +195,15 @@ def load_isaac(path, name):
     result = "arrived" if summary.get("arrived") else ("not arrived" if summary else "")
     variant = path.stem[len(name) + 1:]
     group = "Isaac " + re.sub(r"_seed\d+$", "", variant)       # every seed of one mode in one group
+    landed = {}
+    if summary.get("landed"):                                   # full sequence: it landed, as the drone
+        landed = {"xy": tuple(summary["landed"]["position_m"][:2]), "from": "truth"}
+        if "est_x_m" in d:
+            landed["est_xy"] = (d["est_x_m"][-1], d["est_y_m"][-1])
     return run(f"Isaac {variant}", "isaac", path, t, d["nav_x_m"][rows], d["nav_y_m"][rows], d["nav_mode"][rows],
                t, d["range_front_m"][rows], d["range_left_m"][rows], d["range_right_m"][rows], sweeps, result,
                true_xy=np.column_stack([d["x_m"][rows], d["y_m"][rows]]), dashed="baseline" in variant,
-               group=group, collided=summary.get("collided"))
+               group=group, collided=summary.get("collided"), landed=landed)
 
 
 def load_table(path, source, name):
@@ -229,7 +270,9 @@ def metrics(r, mission, obstacles_env):
     xy = xy[np.all(np.isfinite(xy), axis=1)]
     truth = r["true_xy"][: end + 1] if r["true_xy"] is not None else None
     path_xy = truth if truth is not None else xy
-    clearance = float(obstacle_distance(obstacles_env, path_xy).min()) if mission.obstacles and len(path_xy) else math.nan
+    # body-edge gap, as mission_flight.py's summary: centre distance minus the body radius
+    clearance = (float(obstacle_distance(obstacles_env, path_xy).min()) - BODY_RADIUS_M
+                 if mission.obstacles and len(path_xy) else math.nan)
     window = r["t_r"] <= r["t"][end]
     front = r["front"][window]
     front = front[np.isfinite(front)]
@@ -237,6 +280,15 @@ def metrics(r, mission, obstacles_env):
     side = side[np.isfinite(side)]
     end_xy = xy[-1] if len(xy) else np.full(2, math.nan)
     first_avoid = first_index(r["mode"][: end + 1] == MODE_AVOID)
+    landed = r["landed"] if i is not None else {}   # no landing error for a run that never reached the goal
+    land_dx = land_dy = land_err = land_est = math.nan
+    if landed.get("xy") is not None:
+        land_dx, land_dy = (float(v) for v in np.asarray(landed["xy"], dtype=float) - goal)
+        land_err = math.hypot(land_dx, land_dy)
+    elif landed.get("dist") is not None:
+        land_err = float(landed["dist"])
+    if landed.get("est_xy") is not None:
+        land_est = float(np.linalg.norm(np.asarray(landed["est_xy"], dtype=float) - goal))
     collided = r["collided"]
     if collided is None:   # MATLAB / 2-D: truth inside an obstacle
         collided = bool(clearance < 0) if math.isfinite(clearance) else False
@@ -250,6 +302,8 @@ def metrics(r, mission, obstacles_env):
         "swing_right_m": round(float(max(0.0, -xy[:, 1].min())), 3) if len(xy) else math.nan,
         "end_x_m": round(float(end_xy[0]), 3), "end_y_m": round(float(end_xy[1]), 3),
         "end_error_m": round(float(np.linalg.norm(end_xy - goal)), 3),
+        "landing_error_m": round(land_err, 3), "landing_past_m": round(land_dx, 3), "landing_right_m": round(-land_dy, 3),   # as the close-up
+        "landing_from": landed.get("from", ""), "landing_est_error_m": round(land_est, 3),
         "path_m": round(float(np.sum(np.linalg.norm(np.diff(xy, axis=0), axis=1))), 2) if len(xy) > 1 else 0.0,
         "min_clearance_m": round(clearance, 3),
         "clearance_from": "truth" if r["source"] in ("matlab", "2d") or truth is not None else "estimate",
@@ -260,7 +314,8 @@ def metrics(r, mission, obstacles_env):
 
 
 GROUP_MEASURES = ("t_goal_s", "sweeps", "x_first_avoid_m", "swing_left_m", "swing_right_m", "path_m",
-                  "end_error_m", "min_clearance_m", "min_side_m", "min_front_m")
+                  "end_error_m", "landing_error_m", "landing_past_m", "landing_right_m", "landing_est_error_m",
+                  "min_clearance_m", "min_side_m", "min_front_m")
 
 
 def group_rows(rows):
@@ -295,50 +350,153 @@ def mean_sd(g, k):
     return f"{m:.2f}" + (f" ± {s:.2f}" if math.isfinite(s) else "")
 
 
-def plot(mission, runs, out_png):
+def _landing_cm(xy, goal):
+    """(right, past) of the goal in cm: the close-up is drawn as seen from the start, looking toward the goal
+    (the mission's +x), so left is on the left (negative) and past the goal is up."""
+    if xy is None:
+        return None
+    past, left = (float(xy[0]) - goal[0]) * 100, (float(xy[1]) - goal[1]) * 100
+    return -left, past
+
+
+def plot(mission, runs, rows, out_png, out_detail):
+    """<name>.png: flight paths until the goal is reached, and a close-up of where each run landed.
+    <name>_detail.png: navigator mode and front range against time."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
     from matplotlib.patches import Circle, Polygon, Rectangle
 
-    fig = plt.figure(figsize=(15, 7.5))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.35, 1], hspace=0.3, wspace=0.18)
-    ax, ax_mode, ax_front = fig.add_subplot(gs[:, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, 1])
-    fx0, fx1, fy0, fy1 = mission.fence
-    ax.add_patch(Rectangle((fx0, fy0), fx1 - fx0, fy1 - fy0, fill=False, ls="--", color="0.5", label="fence"))
-    for poly in mission.environment().obstacles:
-        ax.add_patch(Polygon(poly["vertices"], fc="#c8a46a", ec="#6b4f22"))
-    ax.plot(*mission.start, "ks", ms=7)
-    ax.plot(*mission.goal, "k*", ms=14)
-    ax.add_patch(Circle(mission.goal, 0.10, fill=False, ls=":", color="k"))
+    groups = list(dict.fromkeys(r["group"] for r in runs))
+    first = {g: next(r for r in runs if r["group"] == g) for g in groups}
+    count = {g: sum(r["group"] == g for r in runs) for g in groups}
+    def style(g):
+        return SOURCE_COLORS[first[g]["source"]], "--" if first[g]["dashed"] else "-"
+    def runs_label(g):
+        return f"{g} ({count[g]} run{'s' if count[g] > 1 else ''})"
+    goal = np.asarray(mission.goal, dtype=float)
 
-    greys = plt.get_cmap("Greys")
-    drones = [r for r in runs if r["source"] == "drone"]
-    for r in runs:
-        if r["source"] == "drone":
-            k = drones.index(r)
-            color = greys(0.95 - 0.5 * k / max(1, len(drones) - 1)) if len(drones) > 1 else "k"
-        else:
-            color = COLORS[r["source"]]
-        ls = "--" if r["dashed"] else "-"
-        ax.plot(r["x"], r["y"], ls, color=color, lw=1.8, label=r["label"])
-        if r["true_xy"] is not None:
-            ax.plot(r["true_xy"][:, 0], r["true_xy"][:, 1], ":", color=color, lw=1)
-        ax_mode.step(r["t"], r["mode"], ls, where="post", color=color, lw=1.4)
-        front = np.where(np.isfinite(r["front"]), r["front"], np.nan)
-        ax_front.plot(r["t_r"], np.minimum(front, 4.0), ls, color=color, lw=1.2)
-    ax.set(aspect="equal", xlabel="x [m] (mission frame)", ylabel="y [m]", xlim=(fx0 - 0.3, fx1 + 0.3),
-           ylim=(fy0 - 0.3, fy1 + 0.3), title=f"{mission.name}: navigator position (drone: estimate)")
-    ax.grid(alpha=0.3)
-    ax.legend(fontsize=8, loc="best")
-    ax_mode.set(yticks=[0, 1, 2, 3], yticklabels=[MODE_NAMES[k] for k in range(4)],
-                title="navigator mode, from the start of navigation")
-    ax_mode.grid(alpha=0.3)
-    ax_front.set(xlabel="t [s]", ylabel="front range [m]", ylim=(0, 4.1))
-    ax_front.grid(alpha=0.3)
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_png, dpi=120, bbox_inches="tight")
-    plt.close(fig)
+    with plt.rc_context(STYLE):
+        fig = plt.figure(figsize=(15, 6.6))
+        gs = fig.add_gridspec(1, 2, width_ratios=[1.8, 1], wspace=0.14)
+        ax, axl = fig.add_subplot(gs[0]), fig.add_subplot(gs[1])
+
+        # 1. Flight paths, each ending where it reached the goal circle (the navigator's DONE)
+        fx0, fx1, fy0, fy1 = mission.fence
+        ax.add_patch(Rectangle((fx0, fy0), fx1 - fx0, fy1 - fy0, fill=False, ls="--", lw=1, ec=TEXT2))
+        ax.text(fx1 - 0.04, fy1 - 0.06, "fence", color=TEXT2, fontsize=8, ha="right", va="top")
+        for poly in mission.environment().obstacles:
+            ax.add_patch(Polygon(poly["vertices"], fc=OBSTACLE, ec=TEXT2, lw=0.8, zorder=1))
+        ax.plot(*mission.start, "s", color=TEXT, ms=7, zorder=6)
+        ax.text(mission.start[0], mission.start[1] - 0.12, "start", color=TEXT2, fontsize=8, ha="center", va="top")
+        ax.add_patch(Circle(goal, GOAL_TOL_M, fill=False, ls=":", lw=1.2, ec=TEXT, zorder=6))
+        ax.plot(*goal, "*", color=TEXT, ms=12, zorder=7)
+        ax.text(goal[0] + GOAL_TOL_M + 0.05, goal[1], "goal", color=TEXT2, fontsize=8, ha="left",
+                va="center")                                         # right of it: nothing flies there
+        missed = False
+        for r in runs:
+            color, ls = style(r["group"])
+            i = first_index(r["mode"] == MODE_DONE)
+            end = len(r["x"]) if i is None else i + 1
+            ax.plot(r["x"][:end], r["y"][:end], ls, color=color, lw=1.4, alpha=0.8, zorder=3)
+            if i is None and end:                       # never reached the goal: where it stopped navigating
+                ax.plot(r["x"][end - 1], r["y"][end - 1], "s", mfc="none", mec=color, ms=8, mew=1.5, zorder=4)
+                missed = True
+        handles = [Line2D([], [], color=style(g)[0], ls=style(g)[1], lw=2, label=runs_label(g)) for g in groups]
+        handles.append(Line2D([], [], color=TEXT, marker="o", mfc="none", ms=10, ls="",
+                              label=f"goal circle: reached within {GOAL_TOL_M * 100:.0f} cm, path ends"))
+        if missed:
+            handles.append(Line2D([], [], color=TEXT2, marker="s", mfc="none", ls="", ms=8,
+                                  label="did not reach the goal"))
+        ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=min(4, len(handles)))
+        ax.set(aspect="equal", xlim=(fx0 - 0.3, fx1 + 0.3), ylim=(fy0 - 0.3, fy1 + 0.3),
+               xlabel="x [m] (mission frame)", ylabel="y [m]   (+ = left of the start heading)")
+        ax.set_title(f"{mission.name}: flight paths until the goal is reached (each navigator's own estimate)")
+
+        # 2. Where they landed, seen from the start: x = really landed, o = its own estimate said
+        points, distance_only = [], 0
+        arrived = [r for r in runs if first_index(r["mode"] == MODE_DONE) is not None]   # landing = after the goal
+        for r in arrived:
+            landed = r["landed"]
+            for key in ("xy", "est_xy"):
+                if landed.get(key) is not None:
+                    points.append(_landing_cm(landed[key], goal))
+            distance_only += landed.get("xy") is None and landed.get("dist") is not None
+        far = max((max(abs(a), abs(b)) for a, b in points), default=0)
+        step = 10 if far <= 55 else 20 if far <= 115 else 50
+        reach = max(30, step * math.ceil((far + 5) / step))
+        for k in sorted({10, *range(step, reach + 1, step)}):
+            goal_ring = k == round(GOAL_TOL_M * 100)
+            axl.add_patch(Circle((0, 0), k, fill=False, lw=1.2 if goal_ring else 0.8,
+                                 ls=":" if goal_ring else "-", ec=TEXT if goal_ring else GRID, zorder=1))
+            axl.text(0, -k, f"{k} cm" + (" = goal reached" if goal_ring else ""), color=TEXT2, fontsize=7.5,
+                     ha="center", va="center", zorder=2,                   # short side: few landings there
+                     bbox=dict(fc="white", ec="none", pad=0.6))
+        axl.plot(0, 0, "*", color=TEXT, ms=12, zorder=6)
+        for r in arrived:
+            color, _ = style(r["group"])
+            est, true = (_landing_cm(r["landed"].get(k), goal) for k in ("est_xy", "xy"))
+            if est is not None and true is not None:   # the estimate's error at landing
+                axl.plot([est[0], true[0]], [est[1], true[1]], "-", color=color, lw=0.9, alpha=0.55, zorder=3)
+            if est is not None:
+                axl.plot(*est, "o", mfc="white", mec=color, ms=7, mew=1.4, zorder=4)
+            if true is not None:
+                axl.plot(*true, "x", color=color, ms=9, mew=2.2, zorder=5)
+        handles = []
+        for g in groups:
+            errors = [row["landing_error_m"] * 100 for row in rows
+                      if row["group"] == g and math.isfinite(row["landing_error_m"])]
+            if errors:
+                spread = f" ± {np.std(errors, ddof=1):.0f}" if len(errors) > 1 else ""
+                how = "taped" if first[g]["source"] == "drone" else "runs"
+                text = f"{g}: {np.mean(errors):.0f}{spread} cm from the goal ({len(errors)} {how})"
+            elif any(r["landed"].get("est_xy") is not None for r in arrived if r["group"] == g):
+                handles.append(Line2D([], [], color=style(g)[0], marker="o", mfc="white", mew=1.4, ms=7, ls="",
+                                      label=f"{g}: not measured, its own estimate only"))
+                continue
+            else:
+                continue
+            handles.append(Line2D([], [], color=style(g)[0], marker="x", mew=2.2, ms=9, ls="", label=text))
+        if handles:
+            handles += [Line2D([], [], color=TEXT2, marker="x", mew=2.2, ms=9, ls="",
+                               label="where it really landed (drone: tape, Isaac: truth)"),
+                        Line2D([], [], color=TEXT2, marker="o", mfc="white", ms=7, ls="-", lw=0.9,
+                               label="where its own estimate said, joined to it")]
+            axl.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=1)
+        else:
+            axl.text(0, -reach * 0.6, "no landing positions in these runs", color=TEXT2, ha="center")
+        if distance_only:
+            axl.text(0.99, 0.01, f"{distance_only} run(s) taped as a distance only: in the mean, not drawn",
+                     transform=axl.transAxes, color=TEXT2, fontsize=7.5, ha="right", va="bottom")
+        ticks = np.arange(-reach, reach + 1, max(step, 10 if reach <= 40 else 20))
+        axl.set(aspect="equal", xlim=(-reach, reach), ylim=(-reach, reach), xticks=ticks, yticks=ticks,
+                xlabel="← left of the goal   |   right of it → [cm]", ylabel="past the goal [cm]   (− = short of it)")
+        axl.grid(False)
+        axl.annotate("flight\ndirection", xy=(-0.85 * reach, -0.45 * reach), xytext=(-0.85 * reach, -0.9 * reach),
+                     color=TEXT2, fontsize=7.5, ha="center", va="bottom",
+                     arrowprops=dict(arrowstyle="-|>", color=TEXT2, lw=1))
+        axl.set_title("Where they landed, seen from the start")
+        fig.savefig(out_png, dpi=130, bbox_inches="tight")
+        plt.close(fig)
+
+        # Detail: navigator mode and front range against time from the start of navigation
+        fig, (ax_mode, ax_front) = plt.subplots(2, 1, figsize=(11, 6.8), sharex=True)
+        for r in runs:
+            color, ls = style(r["group"])
+            ax_mode.step(r["t"], r["mode"], ls, where="post", color=color, lw=1.3, alpha=0.8)
+            front = np.where(np.isfinite(r["front"]), r["front"], np.nan)
+            ax_front.plot(r["t_r"], np.minimum(front, 4.0), ls, color=color, lw=1.1, alpha=0.8)
+        ax_mode.set(yticks=[0, 1, 2, 3], yticklabels=[MODE_NAMES[k] for k in range(4)])
+        ax_mode.set_title(f"{mission.name}: navigator mode, from the start of navigation")
+        ax_front.set(xlabel="time from the start of navigation [s]", ylabel="front range [m]", ylim=(0, 4.1))
+        ax_front.set_title("Front range (no return drawn at 4 m)")
+        ax_mode.legend(handles=[Line2D([], [], color=style(g)[0], ls=style(g)[1], lw=2, label=runs_label(g))
+                                for g in groups], loc="center right")
+        fig.tight_layout()
+        fig.savefig(out_detail, dpi=120, bbox_inches="tight")
+        plt.close(fig)
 
 
 def main(argv=None):
@@ -380,20 +538,21 @@ def main(argv=None):
         writer = csv.DictWriter(file, fieldnames=list(groups[0]))
         writer.writeheader()
         writer.writerows(groups)
-    out_png = args.out / f"{mission.name}.png"
-    plot(mission, runs, out_png)
+    out_png, out_detail = args.out / f"{mission.name}.png", args.out / f"{mission.name}_detail.png"
+    plot(mission, runs, rows, out_png, out_detail)
 
     print_table(rows, ("run", "arrived", "collided", "t_goal_s", "sweeps", "x_first_avoid_m", "swing_left_m",
-                       "swing_right_m", "path_m", "end_error_m", "min_clearance_m", "min_side_m", "min_front_m",
-                       "result"))
+                       "swing_right_m", "path_m", "landing_error_m", "landing_from", "landing_est_error_m",
+                       "min_clearance_m", "min_side_m", "min_front_m", "result"))
     print("\nPer group, mean ± sd over its runs:")
     print_table([{"group": g["group"], "n": g["n"], "reached": f"{g['reached']}/{g['n']}",
                   "collided": f"{g['collided']}/{g['n']}",
                   **{k: mean_sd(g, k) for k in ("t_goal_s", "x_first_avoid_m", "swing_left_m", "swing_right_m",
-                                                "path_m", "min_clearance_m", "min_side_m")}} for g in groups],
+                                                "path_m", "landing_error_m", "landing_est_error_m",
+                                                "min_clearance_m", "min_side_m")}} for g in groups],
                 ("group", "n", "reached", "collided", "t_goal_s", "x_first_avoid_m", "swing_left_m", "swing_right_m",
-                 "path_m", "min_clearance_m", "min_side_m"))
-    print(f"\nPlot: {out_png}\nSummary: {out_csv}\nGroups: {out_groups}")
+                 "path_m", "landing_error_m", "landing_est_error_m", "min_clearance_m", "min_side_m"))
+    print(f"\nPlot: {out_png}\nDetail: {out_detail}\nSummary: {out_csv}\nGroups: {out_groups}")
     return 0
 
 

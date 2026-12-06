@@ -14,6 +14,10 @@ wedgebug.linkLoss seconds (default 1 s) without a link.
     python real/wedgebug_mission.py real/missions/one_box.json --dry-run   # bench check, no flight
     python real/wedgebug_mission.py real/missions/one_box.json             # fly
 
+After a flight that lands it asks for the tape-measured landing position, from
+the goal mark to the drone's centre (Enter skips; real/record_landing.py adds
+or corrects one later, --no-measure skips the question).
+
 Host Python with cflib 0.1.34 (real/requirements.txt). See apps/wedgebug/README.md.
 """
 
@@ -35,6 +39,7 @@ from cflib.crazyflie import Crazyflie
 from cflib.crazyflie.log import LogConfig
 
 from log_flight import DEFAULT_URI, REAL_DIR, connect, parameter_snapshot, set_confirmed, wait_for
+import record_landing
 
 STATES = ("IDLE", "PREFLIGHT", "TAKEOFF", "SETTLE", "NAVIGATE", "ARRIVE", "HOLD", "LAND")
 MODES = ("-", "GO_TO_GOAL", "AVOID", "DONE")
@@ -48,6 +53,10 @@ REASONS = {
     15: "non-finite estimate or command", 16: "battery low",
 }
 MAX_TARGETS = 8
+TELEMETRY_STALE_S = 1.0  # no wb_state packet for this long while flying: telemetry has stopped
+# The app's console (apps/wedgebug/src/wedgebug_app.c): a second record of the mission, used when telemetry stops.
+CONSOLE_END = re.compile(r"mission ended, reason (\d+)")
+CONSOLE_DONE = re.compile(r"navigation done in [\d.]+ s: (\d+) reached, (\d+) unreachable")
 INVALID_MM = 32766  # no return: the driver writes 32767 mm, range.c logs uint16(32.767f * 1000) = 32766
 # Log blocks, at most 26 bytes each. wedgebug.x/y/yaw are in the mission frame,
 # stateEstimate.* in the EKF frame (origin at takeoff, x along the nose).
@@ -172,6 +181,8 @@ class Telemetry:
         self.files, self.configs = [], []
         self.console = (directory / "console.txt").open("w")
         self.console_line = ""
+        self.console_lines = []  # complete lines, for console_progress()
+        self.last_state_s = None  # time.monotonic() of the last wb_state packet
         self.closed = False  # packets still in flight after close() are dropped
 
     def start(self):
@@ -194,6 +205,8 @@ class Telemetry:
                     writer.writerow([timestamp, host_s] + [data[v] for v in variables])
                     self.latest.update(data)
                     self.counts[name] += 1
+                    if name == "wb_state":
+                        self.last_state_s = time.monotonic()
 
             def on_error(_, message, name=name):
                 with self.lock:
@@ -214,6 +227,7 @@ class Telemetry:
             self.console.flush()
             self.console_line += text
             *lines, self.console_line = self.console_line.split("\n")
+            self.console_lines += lines
         for line in lines:
             print(f"  cf> {line}", flush=True)
 
@@ -224,6 +238,19 @@ class Telemetry:
     def ready(self):
         with self.lock:
             return all(self.counts.values())
+
+    def state_age(self):
+        """Seconds since the last wb_state packet (inf before the first)."""
+        with self.lock:
+            return math.inf if self.last_state_s is None else time.monotonic() - self.last_state_s
+
+    def console_since(self, mark):
+        with self.lock:
+            return list(self.console_lines[mark:])
+
+    def console_mark(self):
+        with self.lock:
+            return len(self.console_lines)
 
     def close(self):
         try:
@@ -271,28 +298,69 @@ def check_drone(cf):
             raise RuntimeError(f"kalman.{key} must be 0: the app maps the mission onto an EKF reset at the drone")
 
 
+def console_progress(lines):
+    """From the app's console lines since the start: (started, end reason or None, (reached, unreachable) or None).
+    Only lines after this mission's own "start (" line count."""
+    started, reason, done = False, None, None
+    for line in lines:
+        line = line.strip()
+        if line.startswith("start ("):
+            started, reason, done = True, None, None
+        elif started:
+            if match := CONSOLE_END.search(line):
+                reason = int(match.group(1))
+            if match := CONSOLE_DONE.search(line):
+                done = (int(match.group(1)), int(match.group(2)))
+    return started, reason, done
+
+
 def fly(cf, telemetry, event, timeout_s):
-    """Start the mission and follow it until the app is idle again. Returns the end reason."""
+    """Start the mission and follow it until the app is idle again.
+
+    Returns (end reason or None after an emergency stop, whether telemetry was still stopped at the end,
+    i.e. the logs stop early; a gap it recovered from leaves them usable, (reached, unreachable) from the
+    console or None). If the log stream stops (it has, with the radio
+    link and the console still up), the app flies on by itself; the run then ends on the console's
+    "mission ended" line instead of waiting for telemetry that never comes."""
     count0 = int(telemetry.get("wedgebug.count", 0))
+    mark = telemetry.console_mark()
     cf.param.set_value("wedgebug.start", "1")
     event("start")
     started = time.monotonic()
     last_state, last_print, interrupts = None, 0.0, 0
+    stalled = False
     while True:
         try:
             if not cf.is_connected():
                 raise ConnectionError("Radio link lost: the app lands after wedgebug.linkLoss seconds")
+            console_started, console_reason, console_done = console_progress(telemetry.console_since(mark))
             state = int(telemetry.get("wedgebug.state", 0))
-            taken = int(telemetry.get("wedgebug.count", count0)) != count0
+            logged = int(telemetry.get("wedgebug.count", count0)) != count0  # telemetry shows this mission
+            taken = logged or console_started
             if not taken and time.monotonic() - started > 3:
                 raise RuntimeError("The app did not take up wedgebug.start")
-            if taken and state != last_state:
+            age = telemetry.state_age()
+            if taken and not stalled and age > TELEMETRY_STALE_S:
+                stalled = True
+                event("telemetry_stalled")
+                print(f"\n  !! No telemetry for {age:.0f} s. The drone flies its mission on by itself: watch it.\n"
+                      "     This run ends when the drone's console (cf> lines) reports the end.\n"
+                      "     Ctrl+C once still makes it land. Do NOT press it twice once it is down:\n"
+                      "     an emergency stop locks the drone until it is rebooted.\n", flush=True)
+            elif stalled and age <= TELEMETRY_STALE_S:
+                stalled = False
+                event("telemetry_resumed")
+                print("  telemetry is back", flush=True)
+            if logged and not stalled and state != last_state:
                 event(STATES[state])
                 last_state = state
             reason = int(telemetry.get("wedgebug.reason", 0))
-            if taken and state == 0 and reason != 0:  # every ending sets a reason; 0 = just starting
-                return reason
-            if time.monotonic() - last_print >= 1.0 and taken:
+            if logged and not stalled and state == 0 and reason != 0:  # every ending sets a reason; 0 = starting
+                return reason, False, console_done
+            if console_reason is not None and (stalled or not logged):
+                event(f"ended_by_console_reason_{console_reason}")
+                return console_reason, True, console_done
+            if time.monotonic() - last_print >= 1.0 and logged and not stalled:
                 print("  " + status_line(telemetry), flush=True)
                 last_print = time.monotonic()
             if time.monotonic() - started > timeout_s:
@@ -301,14 +369,15 @@ def fly(cf, telemetry, event, timeout_s):
         except KeyboardInterrupt:
             interrupts += 1
             if interrupts == 1:
-                print("\nLanding (Ctrl+C again: emergency stop)", flush=True)
+                print("\nLanding (Ctrl+C again: EMERGENCY STOP, motors off, and the drone needs a reboot)",
+                      flush=True)
                 cf.param.set_value("wedgebug.start", "0")
                 event("abort_requested")
             else:
                 print("\nEMERGENCY STOP", flush=True)
                 cf.supervisor.send_emergency_stop()
                 event("emergency_stop")
-                return None
+                return None, stalled, None
         except (ConnectionError, RuntimeError, TimeoutError):
             if cf.is_connected():
                 cf.param.set_value("wedgebug.start", "0")
@@ -336,6 +405,8 @@ def parse_args(argv=None):
     p.add_argument("--dry-run", action="store_true", help="Upload, check and log for --dry-seconds; no flight")
     p.add_argument("--dry-seconds", type=float, default=5.0)
     p.add_argument("--yes", action="store_true", help="Take off without asking for Enter")
+    p.add_argument("--no-measure", action="store_true",
+                   help="Do not ask for the tape-measured landing position afterwards (real/record_landing.py)")
     p.add_argument("--name", help="Run name (default: the mission name)")
     p.add_argument("--note", default="")
     p.add_argument("--out", type=Path, default=REAL_DIR / "data")
@@ -413,10 +484,17 @@ def main(argv=None):
                 input("Place the drone at the start, nose along the heading, area clear.\n"
                       "Press Enter to take off (Ctrl+C to cancel): ")
             timeout = mission["max_time"] + 60
-            reason = fly(cf, telemetry, event, timeout)
+            reason, stalled, console_done = fly(cf, telemetry, event, timeout)
+            reached, unreachable = (int(telemetry.get("wedgebug.reached", 0)),
+                                    int(telemetry.get("wedgebug.unreachable", 0)))
+            if stalled:
+                meta["telemetry_stalled"] = True     # compare_runs.py leaves the run out: its logs stop early
+                if console_done:
+                    reached, unreachable = console_done
+                print("Telemetry stopped during this run, so its logs are incomplete; real/compare_runs.py "
+                      "leaves it out.")
             meta["result"] = {"reason": reason, "reason_text": REASONS.get(reason, "emergency stop"),
-                              "reached": int(telemetry.get("wedgebug.reached", 0)),
-                              "unreachable": int(telemetry.get("wedgebug.unreachable", 0)),
+                              "reached": reached, "unreachable": unreachable,
                               "hits": int(telemetry.get("wedgebug.hits", 0)),
                               "sweeps": int(telemetry.get("wedgebug.sweeps", 0))}
             print(f"Mission ended: {meta['result']['reason_text']}; reached {meta['result']['reached']} of "
@@ -441,6 +519,9 @@ def main(argv=None):
             cf.close_link()
         except Exception:
             pass
+    # Where it really landed: the estimate drifts, so ask for a tape measurement once it is down.
+    if (meta["status"] in ("completed", "ended") and not args.no_measure and sys.stdin.isatty()):
+        record_landing.ask(directory)
     return code
 
 

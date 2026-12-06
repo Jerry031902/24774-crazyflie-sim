@@ -1,6 +1,6 @@
 {
   "name": "wide_wall",
-  "description": "The 73 x 4 in panel broadside across the path, assumed 1 m tall: 1.854 m wide, 0.102 m thick, near face 1.50 m ahead, centred on the line (each end 0.93 m to the side). From the 1 m stop the ends are at about 43 deg, the edge of the +/-45 deg sweep. 2-D sim, default navigator at this file's height and speeds: stops at x = 0.5, sweeps, slides 1.7-1.9 m out to one side and reaches the goal in about 19 s (18.5-22.5 s with the wall moved up to 5 cm and the heading 3 deg off). Symmetric, so the side is a coin flip (left in 26 of 54 sim runs). Marginal: in 3 of 27 sim runs it passes within 10 cm of the wall's far corner (closest 8 cm), so fly it last with a wall that survives a bump. Fence 5 m across. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
+  "description": "The 73 x 4 in panel broadside across the path, assumed 1 m tall: 1.854 m wide, 0.102 m thick, near face 1.50 m ahead, centred on the line (each end 0.93 m to the side). From the 1 m stop the ends are at about 43 deg, the edge of the +/-45 deg sweep. 2-D sim, default navigator at this file's settings (measured 4 deg ranger view, 40 deg/s sweep): stops at x = 0.5, sweeps, slides 1.9 m out to one side and reaches the goal in about 21 s, clearing the wall by 0.27 m. The navigator assumes the Multi-ranger's measured 4 deg effective view (rangerFov) and sweeps at 40 deg/s (sweepRate), so its readings leave no gaps; the earlier runs used the datasheet 27 deg and 60 deg/s, which made it shave about 23 deg off every obstacle on the real deck. Robustness to a moved obstacle or heading error was checked for the 27 deg navigator only. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
   "start": [0.0, 0.0],
   "psi0_deg": 0,
   "waypoints": [],
@@ -10,5 +10,5 @@
   "max_time": 90,
   "hold_time": 2,
   "obstacles": [{"kind": "box", "name": "Wall", "center": [1.551, 0.0], "size": [0.102, 1.854], "height": 1.0}],
-  "nav": {"vCruise": 0.5, "vFollow": 0.3}
+  "nav": {"vCruise": 0.5, "vFollow": 0.3, "rangerFov": 0.0698, "sweepRate": 0.6981}
 }

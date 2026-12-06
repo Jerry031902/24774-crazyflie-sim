@@ -39,7 +39,8 @@ def default_params():
     # datasheet, ST VL53L1X datasheet, firmware src/deck/drivers/src/multiranger.c.
     p.ranger = SimpleNamespace(
         range_max=4.0,              # beyond this: no return (inf) [m]
-        fov=math.radians(27),       # full cone width at the default ROI; 0 = a single centre ray [rad]
+        fov=math.radians(4),        # effective cone width, bench-measured on the real deck (sim/RANGER.md); the
+                                    # datasheet's 27 deg made the navigator shave ~23 deg off every obstacle; 0 = one ray [rad]
         n_rays=9,                   # rays cast across the cone; the nearest hit is reported
         period=0.1,                 # the driver reads every sensor every 100 ms [s]
         latency=0.1,                # ...one period after that measurement started [s]
@@ -60,7 +61,8 @@ def default_params():
         yaw_free_radius=0.2,        # within this of a target, slide onto it without turning [m]
         d_sweep=1.0,                # stop this far from an obstacle ahead and sweep [m]
         sweep_half=math.radians(45),  # sweep +/- this about the blocked heading
-        sweep_rate=math.radians(60),  # yaw rate while sweeping [rad/s]
+        sweep_rate=math.radians(40),  # yaw rate while sweeping [rad/s]: at most ranger.fov per ranger period,
+                                      # 4 deg per 0.1 s, so the sweep's readings leave no gap between their cones
         edge_jump=0.5,              # a range jump this big marks the end of an obstacle's outline [m]
         pass_margin=0.4,            # fly at least this far outside a seen edge [m]
         tangent_clearance=0.5,      # ...and far enough out that the next leg keeps this from the obstacle [m]
