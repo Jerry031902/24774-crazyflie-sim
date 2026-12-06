@@ -40,7 +40,8 @@ The following are explicit approximations, not hardware-calibrated claims:
   saw box corners, edge slivers and the floor that the real deck never reported.
   The late take-up of a target coming into view is not modelled. The navigator assumes
   the same 4° (`rangerFov`, `p.ranger.fov`, which is also the 2-D sim's fan) and sweeps
-  at 40°/s so its 100 ms readings leave no gaps; MATLAB's `read_rangers.m` still uses 27°.
+  at 30°/s, 3° per 100 ms reading, so the readings overlap and leave no gaps (at 40°/s
+  Isaac's steps came out 4.1-4.2° and left slivers); MATLAB's `read_rangers.m` still uses 27°.
   At 4° an inside corner approached diagonally is never squarely ahead and is not seen
   (2-D test: L of rectangles, collides with any assumed cone): a real deck limitation.
   `fov_rad=0` gives the previous single centre ray.

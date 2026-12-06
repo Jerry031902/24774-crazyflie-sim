@@ -19,6 +19,7 @@ else
 end
 nav.mode = 'AVOID'; nav.phase = 'sweep'; nav.sweep_stage = 'stop';
 nav.sweep_center = psi;
+nav.still_since = NaN;
 nav.scan = struct('t',[],'ang',[],'rng',[]);
 nav.subgoal = [NaN;NaN];
 nav.following = false; nav.wall_seen = false;

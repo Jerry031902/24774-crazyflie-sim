@@ -1,6 +1,6 @@
 {
   "name": "one_box",
-  "description": "One 23 x 23 in box (0.584 x 0.584 m, 1 m tall). Near face 1.50 m ahead; shifted 5 cm right of the line, so its left edge is 0.24 m left of the line and its right edge 0.34 m right of it, and the left way round is shorter. 2-D sim, default navigator at this file's settings (measured 4 deg ranger view, 40 deg/s sweep): stops 1 m short (x = 0.5), sweeps once, goes round the left (out to y = +0.76) and reaches the goal in about 16 s, clearing the box by 0.22 m. The navigator assumes the Multi-ranger's measured 4 deg effective view (rangerFov) and sweeps at 40 deg/s (sweepRate), so its readings leave no gaps; the earlier runs used the datasheet 27 deg and 60 deg/s, which made it shave about 23 deg off every obstacle on the real deck. Robustness to a moved obstacle or heading error was checked for the 27 deg navigator only. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
+  "description": "One 23 x 23 in box (0.584 x 0.584 m, 1 m tall). Near face 1.50 m ahead; shifted 5 cm right of the line, so its left edge is 0.24 m left of the line and its right edge 0.34 m right of it, and the left way round is shorter. 2-D sim, default navigator at this file's settings (measured 4 deg ranger view, 30 deg/s sweep): stops 1 m short (x = 0.5), sweeps once, goes round the left (out to y = +0.77) and reaches the goal in about 18 s, clearing the box by 0.23 m. The navigator assumes the Multi-ranger's measured 4 deg effective view (rangerFov) and hovers until its speed has stayed under 0.05 m/s for 0.5 s (sweepSettle) before each sweep, turns to the sweep's start no faster than 30 deg/s (sweepTurnRate), and sweeps at 30 deg/s (sweepRate), 3 deg per 100 ms reading, so its readings overlap and leave no gaps (at 40 deg/s Isaac's 4.1-4.2 deg steps left slivers, and it passed the wide wall too close); the earlier runs used the datasheet 27 deg and 60 deg/s, which made it shave about 23 deg off every obstacle on the real deck. Robustness to a moved obstacle or heading error was checked for the 27 deg navigator only. Left and right are as the drone sees them, facing the goal. The drone never sees the obstacle list: Isaac Sim builds its scene from it (sim/build_mission_scene.py) and real/compare_runs.py draws it.",
   "start": [0.0, 0.0],
   "psi0_deg": 0,
   "waypoints": [],
@@ -10,5 +10,6 @@
   "max_time": 60,
   "hold_time": 2,
   "obstacles": [{"kind": "box", "name": "Box", "center": [1.792, -0.05], "size": [0.584, 0.584], "height": 1.0}],
-  "nav": {"vCruise": 0.5, "vFollow": 0.3, "rangerFov": 0.0698, "sweepRate": 0.6981}
+  "nav": {"vCruise": 0.5, "vFollow": 0.3, "rangerFov": 0.0698, "sweepRate": 0.5236, "sweepSettle": 0.5,
+          "sweepTurnRate": 0.5236}
 }

@@ -15,6 +15,7 @@ from .wedgebug import MODES, PHASES
 _NAV_FIELDS = {
     "v_cruise": "vCruise", "v_follow": "vFollow", "k_stop": "kStop", "k_yaw": "kYaw",
     "yaw_tol": "yawTol", "yaw_free_radius": "yawFreeRadius", "d_sweep": "dSweep",
+    "sweep_settle": "sweepSettle", "sweep_turn_rate": "sweepTurnRate", "sweep_hold": "sweepHold",
     "sweep_half": "sweepHalf", "sweep_rate": "sweepRate", "edge_jump": "edgeJump",
     "pass_margin": "passMargin", "tangent_clearance": "tangentClearance", "pass_max": "passMax",
     "max_sweeps": "maxSweeps", "max_winding": "maxWinding", "d_side": "dSide",

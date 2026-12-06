@@ -60,9 +60,16 @@ def default_params():
         yaw_tol=math.radians(10),   # heading error above which the drone stops and turns on the spot
         yaw_free_radius=0.2,        # within this of a target, slide onto it without turning [m]
         d_sweep=1.0,                # stop this far from an obstacle ahead and sweep [m]
+        sweep_settle=0.5,           # hover this long, speed under v_turn throughout, before a sweep turns [s]
+        sweep_turn_rate=math.radians(30),  # yaw rate limit turning to the start of a sweep [rad/s]: the
+                                      # sweep's own rate, not the full-rate jerk (k_yaw x 45 deg = 180 deg/s)
+        sweep_hold=0.0,             # > 0: while turning and scanning, fly back to where the sweep began at
+                                    # sweep_hold x the offset, at most v_turn [1/s]. Off: in Isaac the position
+                                    # estimate does not see the drift during a sweep, so it only added motion
         sweep_half=math.radians(45),  # sweep +/- this about the blocked heading
-        sweep_rate=math.radians(40),  # yaw rate while sweeping [rad/s]: at most ranger.fov per ranger period,
-                                      # 4 deg per 0.1 s, so the sweep's readings leave no gap between their cones
+        sweep_rate=math.radians(30),  # yaw rate while sweeping [rad/s]: 3 deg per 0.1 s ranger period, under
+                                      # ranger.fov, so the readings' cones overlap. At 40 deg/s (exactly 4 deg)
+                                      # Isaac's steps came out 4.1-4.2 deg and left slivers unseen
         edge_jump=0.5,              # a range jump this big marks the end of an obstacle's outline [m]
         pass_margin=0.4,            # fly at least this far outside a seen edge [m]
         tangent_clearance=0.5,      # ...and far enough out that the next leg keeps this from the obstacle [m]

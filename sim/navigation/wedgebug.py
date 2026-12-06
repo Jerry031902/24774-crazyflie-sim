@@ -16,7 +16,9 @@ outputs are the Crazyflie hover setpoint without height:
              yaw, wall-following fits the wall's direction, the final slide
              onto a target is replaced by flying nose first, and once lined
              up with a point the drone waits for a frame measured at that
-             heading before acting on the front reading.
+             heading before acting on the front reading; likewise, squared
+             up to start wall-following, it waits for a frame measured
+             within 1 deg of that heading before choosing which way to go.
     u_body   commanded velocity [forward, left] in the body frame [m/s]
     yaw_rate commanded yaw rate [rad/s], counter-clockwise positive
 
@@ -114,6 +116,8 @@ class WedgeBugNavigator:
         # Sweep
         self.sweep_stage = ""          # 'stop' | 'to_start' | 'scan'
         self.sweep_center = 0.0
+        self.still_since = math.nan    # sweep, 'stop': time the speed dropped under v_turn [s]
+        self.sweep_anchor = np.zeros(2)  # where the sweep began turning: held while it turns and scans
         self.scan = {"t": [], "ang": [], "rng": []}
         self.subgoal = np.full(2, np.nan)
 
@@ -126,6 +130,7 @@ class WedgeBugNavigator:
         self.travel = 0.0
         self.since_turn = 0.0
         self.wall_seen = False
+        self.glimpse = False           # squared up with nothing near: flying on ahead, not following
         self.overshoot_left = 0.0
         self.d_followed = math.inf
 
@@ -303,8 +308,17 @@ class WedgeBugNavigator:
         cmd = _Command(self.exec_dir, 0.0, 0.0)
 
         if self.sweep_stage == "stop":
+            # Hover first, and stay still: the wedge is drawn from one point, where
+            # the sweep ends. The speed first reads under v_turn while the drone is
+            # still braking (it then swings back the other way), so wait until it
+            # has stayed under v_turn for sweep_settle.
             if speed >= nav.v_turn:
-                return cmd, False                      # hover first
+                self.still_since = math.nan
+                return cmd, False
+            if math.isnan(self.still_since):
+                self.still_since = t
+            if t - self.still_since < nav.sweep_settle:
+                return cmd, False
             # Back at an earlier sweep spot without having got closer, or
             # swept too often: the target cannot be reached.
             if self.sweep_spots:
@@ -314,10 +328,11 @@ class WedgeBugNavigator:
                 if again.any() or len(spots) >= nav.max_sweeps:
                     return cmd, self._give_up(pos, t)
             self.sweep_stage = "to_start"
+            self.sweep_anchor = pos.copy()
 
-        elif self.sweep_stage == "to_start":           # turn to the right end of the wedge
+        elif self.sweep_stage == "to_start":           # turn to the right end of the wedge, gently
             err = float(wrap_to_pi(self.sweep_center - half - psi))
-            cmd = _Command(self.exec_dir, 0.0, self._yaw_command(err))
+            cmd = self._sweep_command(pos, psi, self._sweep_turn(err))
             if abs(err) < math.radians(1):
                 self.sweep_stage = "settle" if self.ranger_frame is not None else "scan"
                 self.scan = {"t": [], "ang": [], "rng": []}
@@ -325,7 +340,7 @@ class WedgeBugNavigator:
 
         elif self.sweep_stage == "settle":
             err = float(wrap_to_pi(self.sweep_center-half-psi))
-            cmd = _Command(self.exec_dir, 0., self._yaw_command(err))
+            cmd = self._sweep_command(pos, psi, self._sweep_turn(err))
             if abs(wrap_to_pi(self.ranger_frame.yaw-(self.sweep_center-half))) < math.radians(1):
                 self.sweep_stage = "scan"
 
@@ -344,11 +359,38 @@ class WedgeBugNavigator:
                 if frame is not None:
                     self.scan_seq = frame.seq
             if wrap_to_pi(psi - (self.sweep_center - half)) < 2 * half - 1e-3:
-                return _Command(self.exec_dir, 0.0, nav.sweep_rate), False
+                return self._sweep_command(pos, psi, nav.sweep_rate), False
             if frame is not None and wrap_to_pi(sample_yaw-(self.sweep_center+half)) < -math.radians(1):
-                return cmd, False
+                return self._sweep_command(pos, psi, 0.0), False
             return cmd, self._decide(pos, t)
         return cmd, False
+
+    def _sweep_turn(self, err):
+        """Yaw rate turning to the start of a sweep: no faster than sweep_turn_rate.
+
+        The full-rate turn (k_yaw x 45 deg = 180 deg/s) is a jerk that the hover
+        has to recover from just as the scan starts.
+        """
+        rate = self.p.nav.sweep_turn_rate
+        return float(np.clip(self._yaw_command(err), -rate, rate))
+
+    def _sweep_command(self, pos, psi, yaw_rate):
+        """Yaw at yaw_rate; with sweep_hold > 0, also hold the spot the sweep began turning at.
+
+        The hold flies back towards the spot at sweep_hold x the offset, at
+        most v_turn. Off by default (zero velocity): the drone does wander
+        during a sweep, 2-3 cm/s in Isaac, but its position estimate does not
+        see that drift, so the hold only added motion there (mean speed
+        3.7 -> 5.8 cm/s at gain 2, no closer to the spot).
+        """
+        nav = self.p.nav
+        if not nav.sweep_hold > 0:
+            return _Command(self.exec_dir, 0.0, yaw_rate)
+        v = nav.sweep_hold * (self.sweep_anchor - pos)
+        n = float(np.linalg.norm(v))
+        if n > nav.v_turn:
+            v = v * (nav.v_turn / n)
+        return _Command(0, 0.0, yaw_rate, rot2d(psi).T @ v)
 
     def _decide(self, pos, t):
         """Turn the wedge into a way round the obstacle."""
@@ -493,11 +535,20 @@ class WedgeBugNavigator:
             if not (squared and speed < nav.v_turn):
                 # Stop, then turn on the spot to the nearest room axis.
                 return _Command(self.exec_dir, 0.0, (speed < nav.v_turn) * hold_rate), False
+            frame = self.ranger_frame
+            if frame is not None and abs(wrap_to_pi(frame.yaw - self.psi_hold)) > math.radians(1):
+                # Squared up, but the latest frame was measured during the turn
+                # (0.1-0.2 s ago, usually 2-10 deg off). A side ranger that far
+                # off can still see the corner just passed; heading for it slides
+                # the drone sideways behind the obstacle, with nothing in the
+                # ranger it flies along. Hold until a frame measured squared up.
+                return _Command(self.exec_dir, 0.0, hold_rate), False
             # Head for the obstacle along whichever of front, left, right sees it nearest.
             sides = (1, 2, 4)
             known = [i for i in range(3) if not math.isnan(ranges[sides[i] - 1])]
             i = min(known, key=lambda i: ranges[sides[i] - 1]) if known else 0
-            self.travel_dir = sides[i] if self.near["align"][sides[i] - 1] else 1
+            self.glimpse = not self.near["align"][sides[i] - 1]   # nothing near once squared up: fly on ahead
+            self.travel_dir = 1 if self.glimpse else sides[i]
             self.phase = "follow"
             self.since_turn = 0.0
 
@@ -541,7 +592,14 @@ class WedgeBugNavigator:
             return _Command(k, 0.0, 0.0), self._give_up(pos, t)
 
         # Nothing blocked the way in after squaring up: a false alarm, carry on.
-        if not self.following and flying and self.since_turn > nav.d_detect + nav.corner_margin:
+        # And when squaring up found nothing near at all (only a corner had been
+        # glimpsed to the side), whatever then comes up ahead is not what was
+        # glimpsed: an obstacle met head-on. Hand it to GO_TO_GOAL, which stops
+        # and sweeps for the shorter way round; turning away from the side of
+        # the glimpse, as wall-following would, can be the long way.
+        if not self.following and (
+                (flying and self.since_turn > nav.d_detect + nav.corner_margin)
+                or (self.glimpse and self.near["detect"][k - 1])):
             self.mode = "GO_TO_GOAL"
             self.facing = False
             return _Command(k, 0.0, 0.0), True
@@ -674,6 +732,7 @@ class WedgeBugNavigator:
         self.phase = "sweep"
         self.sweep_stage = "stop"
         self.sweep_center = psi
+        self.still_since = math.nan
 
     def _start_follow(self, psi, hand):
         self.phase = "align"
@@ -683,6 +742,7 @@ class WedgeBugNavigator:
         self.d_followed = math.inf
         self.following = False
         self.wall_seen = False
+        self.glimpse = False
         self.since_turn = 0.0
         self.travel = 0.0
 

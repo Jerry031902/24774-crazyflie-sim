@@ -54,6 +54,12 @@ p.nav.k_yaw         = 4.0;   % yaw rate = k_yaw * heading error [1/s]
 p.nav.yaw_tol       = deg2rad(10);  % heading error above which the drone stops and turns on the spot
 p.nav.yaw_free_radius = 0.2; % within this of a target, slide onto it without turning [m]
 p.nav.d_sweep       = 1.0;   % stop this far from an obstacle ahead and sweep [m]
+p.nav.sweep_settle  = 0;     % hover this long, under v_turn throughout, before a sweep turns [s]
+                             % (0.5 on the drone and in the Python sims; mission files set it)
+p.nav.sweep_turn_rate = inf; % yaw rate limit turning to the start of a sweep [rad/s] (drone: 30 deg/s)
+p.nav.sweep_hold    = 0;     % while turning and scanning, fly back to where the sweep began at
+                             % sweep_hold x the offset, at most v_turn [1/s]; 0 = zero velocity (also the
+                             % drone's default: the hold did not help in Isaac)
 p.nav.sweep_half    = deg2rad(45);  % sweep +/- this about the blocked heading
 p.nav.sweep_rate    = deg2rad(60);  % yaw rate while sweeping [rad/s]
 p.nav.edge_jump     = 0.5;   % a range jump this big marks the end of an obstacle's outline [m]

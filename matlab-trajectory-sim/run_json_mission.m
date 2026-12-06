@@ -169,6 +169,7 @@ function p = apply_nav_settings(p, settings)
 % Drone wbnav name -> p field: the names in sim/navigation/firmware_nav.py.
 map = {'vCruise', 'v_cruise'; 'vFollow', 'v_follow'; 'kStop', 'k_stop'; 'kYaw', 'k_yaw';
        'yawTol', 'yaw_tol'; 'yawFreeRadius', 'yaw_free_radius'; 'dSweep', 'd_sweep';
+       'sweepSettle', 'sweep_settle'; 'sweepTurnRate', 'sweep_turn_rate'; 'sweepHold', 'sweep_hold';
        'sweepHalf', 'sweep_half'; 'sweepRate', 'sweep_rate'; 'edgeJump', 'edge_jump';
        'passMargin', 'pass_margin'; 'tangentClearance', 'tangent_clearance'; 'passMax', 'pass_max';
        'maxSweeps', 'max_sweeps'; 'maxWinding', 'max_winding'; 'dSide', 'd_side';

@@ -18,7 +18,8 @@ function [u_body, yaw_rate, nav] = navigator_step(nav, x, psi, ranges, t, p, fra
 %               p.nav.d_side (a wall closing in at a shallow angle):
 %               switch to AVOID wall-following.
 %   AVOID       WedgeBug:
-%     sweep     Hover and yaw the front ranger across +/- p.nav.sweep_half
+%     sweep     Hover (speed under p.nav.v_turn for p.nav.sweep_settle), then
+%               yaw the front ranger across +/- p.nav.sweep_half
 %               (45 deg) about the blocked heading, recording the range
 %               at each angle: the wedge.
 %     decide    On each side, walk out from the middle of the wedge to
@@ -228,8 +229,19 @@ cmd = command(nav.exec_dir, 0, 0);
 
 switch nav.sweep_stage
     case 'stop'
+        % Hover first, and stay still: the wedge is drawn from one point,
+        % where the sweep ends. The speed first reads under v_turn while the
+        % drone is still braking, so wait until it has stayed under v_turn
+        % for sweep_settle.
         if speed >= p.nav.v_turn
-            return                          % hover first
+            nav.still_since = NaN;
+            return
+        end
+        if isnan(nav.still_since)
+            nav.still_since = t;
+        end
+        if t - nav.still_since < p.nav.sweep_settle
+            return
         end
         % Back at an earlier sweep spot of this episode without having got
         % closer, or swept too often: the target cannot be reached.
@@ -242,10 +254,11 @@ switch nav.sweep_stage
             end
         end
         nav.sweep_stage = 'to_start';
+        nav.sweep_anchor = pos;
 
-    case 'to_start'                         % turn to the right end of the wedge
+    case 'to_start'                         % turn to the right end of the wedge, gently
         err = wrap_to_pi(nav.sweep_center - half - psi);
-        cmd = command(nav.exec_dir, 0, yaw_command(err, p));
+        cmd = sweep_command(nav, pos, psi, sweep_turn(err, p), p);
         if abs(err) < deg2rad(1)
             if isfield(nav,'ranger_frame')
                 nav.sweep_stage = 'settle';
@@ -260,7 +273,7 @@ switch nav.sweep_stage
         % Await a measurement actually taken at the start heading. Delivery
         % time/current yaw must not be mistaken for measurement time/yaw.
         err = wrap_to_pi(nav.sweep_center-half-psi);
-        cmd = command(nav.exec_dir,0,yaw_command(err,p));
+        cmd = sweep_command(nav, pos, psi, sweep_turn(err, p), p);
         if abs(wrap_to_pi(nav.ranger_frame.psi-(nav.sweep_center-half))) < deg2rad(1)
             nav.sweep_stage = 'scan';
         end
@@ -286,11 +299,12 @@ switch nav.sweep_stage
             nav.scan.rng(end+1:end+3) = ranges([1 2 4])';
         end
         if wrap_to_pi(psi - (nav.sweep_center - half)) < 2 * half - 1e-3
-            cmd = command(nav.exec_dir, 0, p.nav.sweep_rate);
+            cmd = sweep_command(nav, pos, psi, p.nav.sweep_rate, p);
             return
         end
         if isfield(nav,'ranger_frame') && ...
                 wrap_to_pi(sample_yaw-(nav.sweep_center+half)) < -deg2rad(1)
+            cmd = sweep_command(nav, pos, psi, 0, p);
             return  % finish receiving the stationary end-of-sweep measurement
         end
         [nav, switched] = decide(nav, pos, t, p);
@@ -474,12 +488,22 @@ if strcmp(nav.phase, 'align')
         cmd = command(nav.exec_dir, 0, (speed < p.nav.v_turn) * hold_rate);
         return
     end
+    if isfield(nav, 'ranger_frame') && abs(wrap_to_pi(nav.ranger_frame.psi - nav.psi_hold)) > deg2rad(1)
+        % Squared up, but the latest frame was measured during the turn
+        % (0.1-0.2 s ago, usually 2-10 deg off). A side ranger that far off can
+        % still see the corner just passed; heading for it slides the drone
+        % sideways behind the obstacle, with nothing in the ranger it flies
+        % along. Hold until a frame measured squared up.
+        cmd = command(nav.exec_dir, 0, hold_rate);
+        return
+    end
     % Head for the obstacle along whichever of front, left, right sees it
     % nearest (unknown readings skipped); the following rules take it from there.
     sides = [1 2 4];
     [~, i] = min(ranges(sides));
     nav.travel_dir = sides(i);
-    if ~nav.near.align(sides(i))
+    nav.glimpse = ~nav.near.align(sides(i));   % nothing near once squared up: fly on ahead
+    if nav.glimpse
         nav.travel_dir = 1;
     end
     nav.phase = 'follow';
@@ -536,7 +560,13 @@ if nav.following && nav.travel > p.nav.loop_min_travel && norm(pos - nav.loop_po
 end
 
 % Nothing blocked the way in after squaring up: a false alarm, carry on.
-if ~nav.following && flying && nav.since_turn > p.nav.d_detect + p.nav.corner_margin
+% And when squaring up found nothing near at all (only a corner had been
+% glimpsed to the side), whatever then comes up ahead is not what was
+% glimpsed: an obstacle met head-on. Hand it to GO_TO_GOAL, which stops and
+% sweeps for the shorter way round; turning away from the side of the
+% glimpse, as wall-following would, can be the long way.
+if ~nav.following && ((flying && nav.since_turn > p.nav.d_detect + p.nav.corner_margin) || ...
+                      (nav.glimpse && nav.near.detect(k)))
     nav.mode = 'GO_TO_GOAL';
     nav.facing = false;
     cmd = command(k, 0, 0);
@@ -699,6 +729,7 @@ function nav = start_sweep(nav, psi)
 nav.phase        = 'sweep';
 nav.sweep_stage  = 'stop';
 nav.sweep_center = psi;
+nav.still_since  = NaN;
 end
 
 function nav = start_follow(nav, psi, hand)
@@ -709,6 +740,7 @@ nav.fit_dir    = 0;
 nav.d_followed = inf;
 nav.following  = false;
 nav.wall_seen  = false;
+nav.glimpse    = false;
 nav.since_turn = 0;
 nav.travel     = 0;
 end
@@ -764,6 +796,31 @@ end
 
 function r = yaw_command(err, p)
 r = min(max(p.nav.k_yaw * err, -p.yaw_rate_max), p.yaw_rate_max);
+end
+
+function r = sweep_turn(err, p)
+% Yaw rate turning to the start of a sweep: no faster than sweep_turn_rate.
+% The full-rate turn (k_yaw x 45 deg = 180 deg/s) is a jerk that the hover
+% has to recover from just as the scan starts.
+r = min(max(yaw_command(err, p), -p.nav.sweep_turn_rate), p.nav.sweep_turn_rate);
+end
+
+function cmd = sweep_command(nav, pos, psi, yaw_rate, p)
+% Yaw at yaw_rate; with sweep_hold > 0, also hold the spot the sweep began
+% turning at: fly back towards it at sweep_hold x the offset, at most v_turn.
+% Off by default (zero velocity): in Isaac the drone's position estimate does
+% not see the drift during a sweep, so the hold only added motion.
+if ~(p.nav.sweep_hold > 0)
+    cmd = command(nav.exec_dir, 0, yaw_rate);
+    return
+end
+v = p.nav.sweep_hold * (nav.sweep_anchor - pos);
+n = norm(v);
+if n > p.nav.v_turn
+    v = v * (p.nav.v_turn / n);
+end
+cmd = command(0, 0, yaw_rate);
+cmd.u = rot2d(psi)' * v;
 end
 
 function D = dirs()

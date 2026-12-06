@@ -67,7 +67,20 @@ Run each step from the repo root with the Python that has cflib (`real/requireme
    - go round the shorter side and reach (4, 0).
 4. **Then:** waypoints (`--target` repeated, or a mission file), walls long enough to force wall-following, `--baseline` against the default timestamped frames, and the `--nav` settings.
 
-The mission files in `real/missions/` set `"nav": {"vCruise": 0.5, "vFollow": 0.3}`, the sim defaults. For a first, cautious flight of a new mission, add `--nav vCruise=0.3 --nav vFollow=0.2` (more time to react). The drone, Isaac Sim, MATLAB and the 2-D sim all read that block, so every run of a mission flies the same speeds; `--nav` overrides it for one run (pass the same `--nav` to the sims). The obstacle missions also set `"rangerFov": 0.0698` and `"sweepRate": 0.6981`: the navigator assumes the Multi-ranger's measured 4° effective view (the default is now the same) and sweeps at 40°/s, at most 4° per 100 ms reading, so a sweep leaves no gaps. With the datasheet 27° it moved every edge it swept about 13.5° too far inwards on the real deck, passed obstacles about 20 cm too close and picked sides almost at random at Box A in two_boxes. Runs flown with 27° are labelled `fov27` and left out of the default comparison.
+The mission files in `real/missions/` set `"nav": {"vCruise": 0.5, "vFollow": 0.3}`, the sim defaults. For a first, cautious flight of a new mission, add `--nav vCruise=0.3 --nav vFollow=0.2` (more time to react). The drone, Isaac Sim, MATLAB and the 2-D sim all read that block, so every run of a mission flies the same settings; `--nav` overrides it for one run (pass the same `--nav` to the sims).
+
+The obstacle missions also set how the navigator sees and sweeps. The firmware and Python defaults are the same values; MATLAB's own defaults are its older model (27°, 60°/s, no settle time, full-rate turn), so the files spell them out:
+
+| Setting | Value | What it does, and why |
+|---|---|---|
+| `rangerFov` | 0.0698 (4°) | The Multi-ranger's measured effective view. With the datasheet 27° the navigator moved every edge it swept about 13.5° too far inwards on the real deck, passed obstacles about 20 cm too close and picked sides almost at random at Box A in two_boxes. Runs flown with 27° are labelled `fov27` and left out of the default comparison. |
+| `sweepSettle` | 0.5 s | Before a sweep the drone hovers until its speed has stayed under `vTurn` (0.05 m/s) for this long. The speed first reads that low 0.02-0.44 s after the stop command, while the drone is still braking (up to 0.08 m/s in Isaac) and about to swing back. |
+| `sweepTurnRate` | 0.5236 (30°/s) | Limit on the turn to the sweep's start. Unlimited it is `kYaw` x 45° = 180°/s, a jerk just before the scan. |
+| `sweepRate` | 0.5236 (30°/s) | 3° per 100 ms reading, so a sweep's readings overlap and leave no gaps. At 40°/s, exactly 4° per reading, Isaac's steps came out 4.1-4.2°, and the slivers left unseen made it pass the wide wall 1-7 cm from its end. |
+
+A sweep now takes about 6.5 s in Isaac (1.2 s to stop, 5.2 s to turn and scan); with the old 40°/s, immediate start and full-rate turn it took 4 s. The drone still wanders while it sweeps, about 8 cm, as it does in any hover there (2-3 cm/s): its position estimate does not see that drift. `sweepHold` (default 0, off) makes it fly back towards the spot the sweep began at, at `sweepHold` x the offset, at most `vTurn`; in Isaac it could only correct what the estimate saw and added motion (mean speed 3.7 -> 5.8 cm/s at gain 2, no closer to the spot), so it is left as a setting to try on the drone: `--nav sweepHold=1`.
+
+Firmware built before `sweepSettle` and `sweepTurnRate` existed refuses these mission files (`No parameter wbnav.sweepSettle on the drone`): reflash.
 
 Each run writes `real/data/<UTC time>_wedgebug_<name>/` containing:
 - `meta.json`: the mission, every parameter, firmware revision, events and the tape-measured landing;

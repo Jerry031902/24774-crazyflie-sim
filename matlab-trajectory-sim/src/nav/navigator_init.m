@@ -28,6 +28,8 @@ nav.last_bearing = 0;         % bearing from the target to the drone last tick [
 % Sweep (the wedge scan)
 nav.sweep_stage  = '';        % 'stop' | 'to_start' | 'scan'
 nav.sweep_center = 0;         % heading the sweep is centred on [rad]
+nav.still_since  = NaN;       % sweep, 'stop': time the speed dropped under v_turn [s]
+nav.sweep_anchor = [0; 0];    % where the sweep began turning: held while it turns and scans
 nav.scan         = struct('t', [], 'ang', [], 'rng', []);
 nav.subgoal      = [NaN; NaN];% point just outside the chosen edge
 
@@ -40,6 +42,7 @@ nav.loop_point     = [NaN; NaN]; % position of that first turn
 nav.travel         = 0;          % distance flown since then
 nav.since_turn     = 0;          % distance flown since the last turn
 nav.wall_seen      = false;      % the wall-side ranger has seen the wall since the last turn
+nav.glimpse        = false;      % squared up with nothing near: flying on ahead, not following
 nav.overshoot_left = 0;          % remaining travel past a wall's end
 nav.d_followed     = inf;        % closest the followed wall has come to the target
 nav.fit_seq        = 0;          % wall fit: last ranger frame used...

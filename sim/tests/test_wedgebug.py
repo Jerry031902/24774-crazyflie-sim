@@ -202,13 +202,213 @@ class TurnOnTheSpotTests(unittest.TestCase):
                 self.assertAlmostEqual(u[0], nav.p.nav.v_cruise, places=5)
 
 
+class SweepStopTests(unittest.TestCase):
+    """A sweep starts only once the drone has stopped, not the first time it reads as slow.
+
+    Isaac, 31 sweeps: the speed first read under v_turn 0.02-0.44 s after the stop command, while
+    the drone was still braking (true speed up to 0.08 m/s; it then swung back). Turning from
+    there, it moved a median 7 cm (up to 17 cm) before the sweep ended, and the wedge is drawn
+    from that one end point.
+    """
+
+    AHEAD = np.array([0.9, 2.0, 2.0, 2.0])          # something 0.9 m ahead: stop and sweep
+
+    def navigator(self, backend, **settings):
+        from navigation.firmware_nav import make_navigator
+        p = default_params()
+        for name, value in settings.items():
+            setattr(p.nav, name, value)
+        return make_navigator(backend, (0, 0), [(5, 0)], p)
+
+    def yaw_rate(self, nav, t, speed):
+        """At the origin, facing the goal, moving forward at speed: the commanded yaw rate."""
+        u, yaw_rate = nav.step(np.array([0.0, 0.0, speed, 0.0]), 0.0, self.AHEAD, t)
+        np.testing.assert_allclose(u, [0, 0])
+        self.assertEqual((nav.mode, nav.phase), ("AVOID", "sweep"))
+        return yaw_rate
+
+    def stopped(self, nav):
+        """Hover at the origin until the sweep may start turning (t = 0.61 s)."""
+        for t in (0.00, 0.10, 0.61):
+            self.assertEqual(self.yaw_rate(nav, t, 0.02), 0)
+
+    def turning(self, nav, t, pos=(0.0, 0.0), yaw_deg=0.0):
+        """One tick of the sweep at pos and yaw_deg, stopped: (body velocity, yaw rate)."""
+        u, yaw_rate = nav.step(np.array([*pos, 0.0, 0.0]), math.radians(yaw_deg), self.AHEAD, t)
+        self.assertEqual((nav.mode, nav.phase), ("AVOID", "sweep"))
+        return u, yaw_rate
+
+    def test_waits_until_the_speed_has_stayed_low(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.assertEqual(self.yaw_rate(nav, 0.00, 0.30), 0)      # braking
+                self.assertEqual(self.yaw_rate(nav, 0.10, 0.04), 0)      # slow for the first time
+                self.assertEqual(self.yaw_rate(nav, 0.20, 0.04), 0)      # ...not yet for 0.5 s
+                self.assertEqual(self.yaw_rate(nav, 0.30, 0.08), 0)      # swings back: start over
+                self.assertEqual(self.yaw_rate(nav, 0.40, 0.02), 0)
+                self.assertEqual(self.yaw_rate(nav, 0.80, 0.02), 0)      # 0.4 s since it was last fast
+                self.assertEqual(self.yaw_rate(nav, 0.91, 0.02), 0)      # 0.51 s: the sweep may start
+                self.assertLess(self.yaw_rate(nav, 0.92, 0.02), 0)       # turning to the wedge's right end
+
+    def test_settle_time_zero_turns_as_soon_as_it_is_slow(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend, sweep_settle=0.0)
+                self.assertEqual(self.yaw_rate(nav, 0.00, 0.30), 0)
+                self.assertEqual(self.yaw_rate(nav, 0.10, 0.04), 0)
+                self.assertLess(self.yaw_rate(nav, 0.11, 0.04), 0)
+
+    def test_turns_to_the_start_at_the_sweep_rate(self):
+        # 45 deg to turn: k_yaw x 45 deg would be the full 180 deg/s, a jerk.
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.stopped(nav)
+                _, yaw_rate = self.turning(nav, 0.62)
+                self.assertAlmostEqual(yaw_rate, -nav.p.nav.sweep_turn_rate, places=5)
+                self.assertAlmostEqual(nav.p.nav.sweep_turn_rate, nav.p.nav.sweep_rate)
+                _, yaw_rate = self.turning(nav, 0.63, yaw_deg=-43)        # nearly there: eases in
+                self.assertAlmostEqual(yaw_rate, nav.p.nav.k_yaw * math.radians(-2), places=5)
+                fast = self.navigator(backend, sweep_turn_rate=math.inf)
+                self.stopped(fast)
+                _, yaw_rate = self.turning(fast, 0.62)
+                self.assertAlmostEqual(yaw_rate, -fast.p.yaw_rate_max, places=5)
+
+    def test_sweep_hold_holds_the_spot_while_turning_and_scanning(self):
+        # Off by default; a setting to try on the drone (--nav sweepHold=...).
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend, sweep_hold=2.0)
+                self.stopped(nav)
+                u, _ = self.turning(nav, 0.62)
+                np.testing.assert_allclose(u, [0, 0], atol=1e-7)          # on the spot: nothing to correct
+                u, _ = self.turning(nav, 0.63, pos=(0.01, 0.0))           # 1 cm ahead of it: back at 2 cm/s
+                np.testing.assert_allclose(u, [-nav.p.nav.sweep_hold * 0.01, 0], atol=1e-6)
+                u, _ = self.turning(nav, 0.64, pos=(0.0, 0.10), yaw_deg=-90)   # 10 cm left of it, nose to -y:
+                np.testing.assert_allclose(u, [nav.p.nav.v_turn, 0], atol=1e-6)  # forward, capped at v_turn
+                # Scanning (the turn to the start is over at -45 deg): still held.
+                self.turning(nav, 0.65, yaw_deg=-45)
+                u, yaw_rate = self.turning(nav, 0.66, pos=(0.01, 0.0), yaw_deg=0)
+                self.assertAlmostEqual(yaw_rate, nav.p.nav.sweep_rate, places=5)
+                np.testing.assert_allclose(u, [-nav.p.nav.sweep_hold * 0.01, 0], atol=1e-6)
+
+    def test_by_default_a_sweep_commands_zero_velocity(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.assertEqual(nav.p.nav.sweep_hold, 0)
+                self.stopped(nav)
+                u, yaw_rate = self.turning(nav, 0.62, pos=(0.05, 0.05))
+                np.testing.assert_allclose(u, [0, 0])
+                self.assertLess(yaw_rate, 0)
+
+
+class SquareUpTests(unittest.TestCase):
+    """Squared up to start wall-following: choose the way to go from a frame measured squared up.
+
+    Isaac two_boxes seed 3 and one_box seed 2 (4 deg ranger): past a box, a side ranger
+    glimpsed its far corner and the drone squared up. The frame in use when it first read as
+    squared was measured 0.12 s earlier, 2.7 and 4.9 deg short of square, and still showed that
+    corner 0.61 m to the right; squared up, the same ranger read 2.8-3.0 m. The drone slid
+    right, behind the box, until its back ranger read 5-9 cm (two_boxes: a collision).
+    """
+
+    BEARING = math.radians(10)                      # the goal lies 10 deg left of the room's +x axis
+
+    def navigator(self, backend):
+        from navigation.firmware_nav import make_navigator
+        goal = (5 * math.cos(self.BEARING), 5 * math.sin(self.BEARING))
+        return make_navigator(backend, (0, 0), [goal], default_params())
+
+    def step(self, nav, seq, yaw_deg, frame_yaw_deg, right, timestamped=True):
+        """Hovering at the origin at yaw_deg; the frame was measured at frame_yaw_deg."""
+        ranges = np.array([2.5, 2.5, 2.5, right])
+        frame = RangerFrame(seq, 0.1 * (seq - 1), math.radians(frame_yaw_deg), ranges) if timestamped else None
+        return nav.step(np.zeros(4), math.radians(yaw_deg), ranges, 0.1 * seq, frame)
+
+    def turn_to_the_room_axis(self, nav, timestamped=True):
+        """A corner 0.2 m to the right on the way to the goal: stop and turn from 10 deg to 0."""
+        self.step(nav, 1, 10, 10, 0.2, timestamped)
+        self.assertEqual((nav.mode, nav.phase), ("AVOID", "align"))
+        u, yaw_rate = self.step(nav, 2, 4, 8, 0.45, timestamped)
+        self.assertEqual(nav.phase, "align")
+        np.testing.assert_allclose(u, [0, 0])
+        self.assertLess(yaw_rate, 0)
+
+    def test_holds_for_a_frame_measured_squared_up(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.turn_to_the_room_axis(nav)
+                u, _ = self.step(nav, 3, 0.2, 3, 0.61)      # squared up; the frame is from mid-turn
+                self.assertEqual(nav.phase, "align")        # not sent after the corner it shows
+                np.testing.assert_allclose(u, [0, 0])
+                u, _ = self.step(nav, 4, 0.1, 0.3, 2.9)     # measured squared up: nothing to the right
+                self.assertEqual(nav.phase, "follow")
+                np.testing.assert_allclose(u, [nav.p.nav.v_follow, 0], atol=1e-6)   # ahead, not sideways
+
+    def test_an_obstacle_seen_squared_up_is_still_followed(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.turn_to_the_room_axis(nav)
+                self.step(nav, 3, 0.2, 3, 0.61)
+                u, _ = self.step(nav, 4, 0.1, 0.3, 0.5)     # measured squared up: it is to the right
+                self.assertEqual(nav.phase, "follow")
+                np.testing.assert_allclose(u, [0, -nav.p.nav.v_follow], atol=1e-6)
+
+    def test_an_obstacle_met_after_a_glimpse_is_swept_not_followed(self):
+        # Isaac two_boxes: squared up after glimpsing Box A's corner to the right, nothing was near,
+        # Box B stood 0.95 m ahead. Wall-following turned left at it (away from the glimpse), the
+        # long way round, out to the fence. It is an obstacle met head-on: sweep for the way round.
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.turn_to_the_room_axis(nav)
+                self.step(nav, 3, 0.2, 3, 0.61)
+                u, _ = self.step(nav, 4, 0.1, 0.3, 2.9)     # squared up: nothing near, flies on ahead
+                self.assertEqual(nav.phase, "follow")
+                self.assertGreater(u[0], 0)
+                ranges = np.array([0.6, 2.5, 2.5, 2.9])     # ...and comes up to something ahead
+                u, _ = nav.step(np.array([0.3, 0.0, 0.2, 0.0]), 0.0, ranges, 0.5, RangerFrame(5, 0.4, 0.0, ranges))
+                self.assertEqual(nav.mode, "GO_TO_GOAL")    # not followed round to the left
+                np.testing.assert_allclose(u, [0, 0])
+                # Facing the goal again, it is still in the way: stop and sweep.
+                nav.step(np.array([0.3, 0.0, 0.0, 0.0]), self.BEARING, ranges, 0.6, RangerFrame(6, 0.5, self.BEARING, ranges))
+                self.assertEqual((nav.mode, nav.phase), ("AVOID", "sweep"))
+
+    def test_an_obstacle_seen_ahead_when_squared_up_is_still_followed(self):
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.turn_to_the_room_axis(nav)
+                self.step(nav, 3, 0.2, 3, 0.61)
+                ranges = np.array([0.5, 2.5, 2.5, 2.9])     # squared up: it is ahead, within 0.9 m
+                u, _ = nav.step(np.zeros(4), math.radians(0.1), ranges, 0.4, RangerFrame(4, 0.3, math.radians(0.3), ranges))
+                self.assertEqual((nav.mode, nav.phase), ("AVOID", "follow"))
+                self.assertGreater(u[0], 0)                 # heads for it, to follow it round
+
+    def test_plain_ranges_decide_as_soon_as_squared(self):
+        # Without timestamps there is no telling when a reading was taken: unchanged.
+        for backend in BACKENDS:
+            with self.subTest(backend=backend):
+                nav = self.navigator(backend)
+                self.turn_to_the_room_axis(nav, timestamped=False)
+                u, _ = self.step(nav, 3, 0.2, 3, 0.61, timestamped=False)
+                self.assertEqual(nav.phase, "follow")
+                np.testing.assert_allclose(u, [0, -nav.p.nav.v_follow], atol=1e-6)
+
+
 class NavigationTests(unittest.TestCase):
     def test_matlab_main_mission_matches_matlab_results(self):
         # Default (bench-measured, 2 mm) ranger noise: 74.4 s, closest gap 0.13 m
         # (without noise 72.82 s / 0.126 m, exactly as MATLAB). MATLAB's model: the datasheet's
-        # 27 deg cone and a 60 deg/s sweep, not the measured 4 deg / 40 deg/s defaults.
+        # 27 deg cone and a 60 deg/s sweep, started as soon as the drone is slow, with a full-rate
+        # turn to its start; not the drone's 4 deg, 30 deg/s, 0.5 s settle and 30 deg/s turn.
         p = default_params()
         p.ranger.fov, p.nav.sweep_rate = math.radians(27), math.radians(60)
+        p.nav.sweep_settle, p.nav.sweep_turn_rate = 0.0, math.inf
         for backend in BACKENDS:
             with self.subTest(backend=backend):
                 env = MATLAB_MAIN.environment()

@@ -133,6 +133,7 @@ static void startSweep(wedgebug_t* nav, float psi) {
   nav->phase = WEDGEBUG_PHASE_SWEEP;
   nav->sweepStage = WEDGEBUG_SWEEP_STOP;
   nav->sweepCenter = psi;
+  nav->stillSince = NAN;
 }
 
 static void startFollow(wedgebug_t* nav, float psi, int hand) {
@@ -143,6 +144,7 @@ static void startFollow(wedgebug_t* nav, float psi, int hand) {
   nav->dFollowed = INFINITY;
   nav->following = false;
   nav->wallSeen = false;
+  nav->glimpse = false;
   nav->sinceTurn = 0.0f;
   nav->travel = 0.0f;
 }
@@ -504,6 +506,36 @@ static bool decide(wedgebug_t* nav, const float* pos) {
   return true;
 }
 
+// Yaw rate turning to the start of a sweep: no faster than sweepTurnRate. The
+// full-rate turn (kYaw x 45 deg = 180 deg/s) is a jerk that the hover has to
+// recover from just as the scan starts.
+static float sweepTurn(const wedgebugParams_t* p, float err) {
+  return clampf(yawCommand(p, err), -p->sweepTurnRate, p->sweepTurnRate);
+}
+
+// Yaw at yawRate; with sweepHold > 0, also hold the spot the sweep began
+// turning at: fly back towards it at sweepHold x the offset, at most vTurn.
+// Off by default (zero velocity). The drone does wander during a sweep, 2-3
+// cm/s in Isaac, but its position estimate does not see that drift, so the
+// hold only added motion there (mean speed 3.7 -> 5.8 cm/s at gain 2, no
+// closer to the spot).
+static command_t sweepCommand(const wedgebug_t* nav, const float* pos, float psi, float yawRate) {
+  const wedgebugParams_t* p = &nav->params;
+  if (!(p->sweepHold > 0.0f)) {
+    return command(nav->execDir, 0.0f, yawRate);
+  }
+  float vx = p->sweepHold * (nav->sweepAnchor[0] - pos[0]);
+  float vy = p->sweepHold * (nav->sweepAnchor[1] - pos[1]);
+  const float n = sqrtf(vx * vx + vy * vy);
+  if (n > p->vTurn) {
+    vx *= p->vTurn / n;
+    vy *= p->vTurn / n;
+  }
+  command_t c = command(0, 0.0f, yawRate);
+  toBody(psi, vx, vy, &c.u[0], &c.u[1]);
+  return c;
+}
+
 static command_t sweep(wedgebug_t* nav, const float* pos, float psi, float speed, const float* r, float t,
                        bool* switched) {
   const wedgebugParams_t* p = &nav->params;
@@ -512,8 +544,19 @@ static command_t sweep(wedgebug_t* nav, const float* pos, float psi, float speed
   *switched = false;
 
   if (nav->sweepStage == WEDGEBUG_SWEEP_STOP) {
+    // Hover first, and stay still: the wedge is drawn from one point, where
+    // the sweep ends. The speed first reads under vTurn while the drone is
+    // still braking (it then swings back the other way), so wait until it has
+    // stayed under vTurn for sweepSettle.
     if (speed >= p->vTurn) {
-      return c;  // hover first
+      nav->stillSince = NAN;
+      return c;
+    }
+    if (isnan(nav->stillSince)) {
+      nav->stillSince = t;
+    }
+    if (t - nav->stillSince < p->sweepSettle) {
+      return c;
     }
     // Back at an earlier sweep spot without having got closer, or swept too
     // often: the target cannot be reached.
@@ -531,16 +574,18 @@ static command_t sweep(wedgebug_t* nav, const float* pos, float psi, float speed
       }
     }
     nav->sweepStage = WEDGEBUG_SWEEP_TO_START;
-  } else if (nav->sweepStage == WEDGEBUG_SWEEP_TO_START) {  // turn to the right end of the wedge
+    nav->sweepAnchor[0] = pos[0];
+    nav->sweepAnchor[1] = pos[1];
+  } else if (nav->sweepStage == WEDGEBUG_SWEEP_TO_START) {  // turn to the right end of the wedge, gently
     const float err = wrapToPi(nav->sweepCenter - half - psi);
-    c = command(nav->execDir, 0.0f, yawCommand(p, err));
+    c = sweepCommand(nav, pos, psi, sweepTurn(p, err));
     if (fabsf(err) < DEG_TO_RAD(1.0f)) {
       nav->sweepStage = nav->timestampedRanges ? WEDGEBUG_SWEEP_SETTLE : WEDGEBUG_SWEEP_SCAN;
       nav->scanCount = 0;
       nav->scanSequence = 0;
     }
   } else if (nav->sweepStage == WEDGEBUG_SWEEP_SETTLE) {
-    c = command(nav->execDir, 0.0f, yawCommand(p, wrapToPi(nav->sweepCenter-half-psi)));
+    c = sweepCommand(nav, pos, psi, sweepTurn(p, wrapToPi(nav->sweepCenter-half-psi)));
     if (fabsf(wrapToPi(nav->rangerSampleYaw-(nav->sweepCenter-half))) < DEG_TO_RAD(1.0f)) {
       nav->sweepStage = WEDGEBUG_SWEEP_SCAN;
     }
@@ -564,10 +609,10 @@ static command_t sweep(wedgebug_t* nav, const float* pos, float psi, float speed
       nav->scanSequence = nav->rangerSequence;
     }
     if (wrapToPi(psi - (nav->sweepCenter - half)) < 2.0f * half - 1e-3f) {
-      return command(nav->execDir, 0.0f, p->sweepRate);
+      return sweepCommand(nav, pos, psi, p->sweepRate);
     }
     if (nav->timestampedRanges && wrapToPi(sampleYaw-(nav->sweepCenter+half)) < -DEG_TO_RAD(1.0f)) {
-      return c;
+      return sweepCommand(nav, pos, psi, 0.0f);
     }
     *switched = decide(nav, pos);
   }
@@ -688,6 +733,14 @@ static command_t follow(wedgebug_t* nav, const float* pos, float psi, float spee
       // Stop, then turn on the spot to the nearest room axis.
       return command(nav->execDir, 0.0f, speed < p->vTurn ? holdRate : 0.0f);
     }
+    if (nav->timestampedRanges && fabsf(wrapToPi(nav->rangerSampleYaw - nav->psiHold)) > DEG_TO_RAD(1.0f)) {
+      // Squared up, but the latest frame was measured during the turn
+      // (0.1-0.2 s ago, usually 2-10 deg off). A side ranger that far off can
+      // still see the corner just passed; heading for it slides the drone
+      // sideways behind the obstacle, with nothing in the ranger it flies
+      // along. Hold until a frame measured squared up.
+      return command(nav->execDir, 0.0f, holdRate);
+    }
     // Head for the obstacle along whichever of front, left, right sees it
     // nearest (unknown readings skipped).
     const int sides[3] = {1, 2, 4};
@@ -701,7 +754,8 @@ static command_t follow(wedgebug_t* nav, const float* pos, float psi, float spee
     if (best < 0) {
       best = 0;
     }
-    nav->travelDir = nav->near[WEDGEBUG_NEAR_ALIGN][sides[best] - 1] ? sides[best] : 1;
+    nav->glimpse = !nav->near[WEDGEBUG_NEAR_ALIGN][sides[best] - 1];  // nothing near once squared up: fly on ahead
+    nav->travelDir = nav->glimpse ? 1 : sides[best];
     nav->phase = WEDGEBUG_PHASE_FOLLOW;
     nav->sinceTurn = 0.0f;
   }
@@ -762,7 +816,13 @@ static command_t follow(wedgebug_t* nav, const float* pos, float psi, float spee
   }
 
   // Nothing blocked the way in after squaring up: a false alarm, carry on.
-  if (!nav->following && flying && nav->sinceTurn > p->dDetect + p->cornerMargin) {
+  // And when squaring up found nothing near at all (only a corner had been
+  // glimpsed to the side), whatever then comes up ahead is not what was
+  // glimpsed: an obstacle met head-on. Hand it to GO_TO_GOAL, which stops and
+  // sweeps for the shorter way round; turning away from the side of the
+  // glimpse, as wall-following would, can be the long way.
+  if (!nav->following && ((flying && nav->sinceTurn > p->dDetect + p->cornerMargin) ||
+                          (nav->glimpse && nav->near[WEDGEBUG_NEAR_DETECT][k - 1]))) {
     nav->mode = WEDGEBUG_GO_TO_GOAL;
     nav->facing = false;
     *switched = true;
@@ -832,8 +892,11 @@ void wedgebugDefaultParams(wedgebugParams_t* p) {
   p->yawTol = DEG_TO_RAD(10.0f);
   p->yawFreeRadius = 0.2f;
   p->dSweep = 1.0f;
+  p->sweepSettle = 0.5f;
+  p->sweepTurnRate = DEG_TO_RAD(30.0f);  // the sweep's own rate
+  p->sweepHold = 0.0f;  // off: see sweepCommand
   p->sweepHalf = DEG_TO_RAD(45.0f);
-  p->sweepRate = DEG_TO_RAD(40.0f);  // <= rangerFov per 100 ms ranger period: no gaps between readings
+  p->sweepRate = DEG_TO_RAD(30.0f);  // 3 deg per 100 ms ranger period, under rangerFov: readings overlap
   p->edgeJump = 0.5f;
   p->passMargin = 0.4f;
   p->tangentClearance = 0.5f;
