@@ -153,7 +153,7 @@ class FlightOrigin:
         yaw = math.radians(self.yaw_deg)
         return self.x_m + forward_m * math.cos(yaw), self.y_m + forward_m * math.sin(yaw)
 
-    def check_fence(self, data, distance, height):
+    def check_fence(self, data, distance, height, label="Lighthouse"):
         # Express the world estimate in the fixed takeoff heading, even at yaw 90 degrees.
         yaw = math.radians(self.yaw_deg)
         dx, dy = data["stateEstimate.x"] - self.x_m, data["stateEstimate.y"] - self.y_m
@@ -163,7 +163,7 @@ class FlightOrigin:
         if not (min(0.0, distance) - FENCE_XY_MARGIN_M <= forward <= max(0.0, distance) + FENCE_XY_MARGIN_M
                 and abs(lateral) <= FENCE_XY_MARGIN_M
                 and -FENCE_Z_MARGIN_M <= up <= height + FENCE_Z_MARGIN_M):
-            raise LoggingError(f"Lighthouse geofence exceeded (forward={forward:.3f}, "
+            raise LoggingError(f"{label} geofence exceeded (forward={forward:.3f}, "
                                f"lateral={lateral:.3f}, up={up:.3f} m)")
 
 
@@ -665,6 +665,58 @@ def nis_metadata(cf, parameters):
     return {"flowGate": dict(gate), "firmware_revision": revision}
 
 
+class FlowGateSettings:
+    """One temporary RAM write. The other three gate parameters are observations."""
+
+    def __init__(self, cf, mode):
+        self.cf = cf
+        self.attempted = False
+        self.fields = {"flowGate." + key: dict(before=None, requested=mode if key == "enable" else None,
+                                               active_readback=None, after_readback=None)
+                       for key in GATE_PARAMS}
+        self.meta = {"mode": mode, "parameters": self.fields}
+
+    def prepare(self, log_blocks):
+        guards = {"deck.bcLighthouse4": 0, "deck.bcFlow2": 1, "motion.disable": 0}
+        params = [*guards, *self.fields, "firmware.revision0", "firmware.revision1"]
+        missing = ["PARAM " + n for n in params if self.cf.param.toc.get_element_by_complete_name(n) is None]
+        missing += ["LOG " + n for variables in log_blocks.values() for n in variables
+                    if self.cf.log.toc.get_element_by_complete_name(n) is None]
+        if missing:
+            raise LoggingError("--flow-gate missing device TOC fields: " + ", ".join(missing))
+        for name, expected in guards.items():
+            actual = read_device_param(self.cf, name, int)
+            if actual != expected:
+                raise LoggingError(f"--flow-gate requires {name}={expected}, device reported {actual}")
+        for name, field in self.fields.items():
+            field["before"] = read_device_param(self.cf, name, float if name.endswith(".threshold") else int)
+
+    def apply(self):
+        field = self.fields["flowGate.enable"]
+        self.attempted = True  # A write may have reached the device even if its ACK was lost.
+        field["active_readback"] = write_and_read(self.cf, "flowGate.enable", field["requested"], int)
+        for name, observed in self.fields.items():
+            if observed["requested"] is None:
+                observed["active_readback"] = read_device_param(
+                    self.cf, name, float if name.endswith(".threshold") else int)
+
+    def finish(self):
+        if not self.attempted:
+            return
+        field = self.fields["flowGate.enable"]
+        try:
+            if not self.cf.is_connected():
+                raise ConnectionError("Link lost before flowGate.enable could be restored")
+            field["after_readback"] = write_and_read(self.cf, "flowGate.enable", field["before"], int)
+            for name, observed in self.fields.items():
+                if name != "flowGate.enable":
+                    observed["after_readback"] = read_device_param(
+                        self.cf, name, float if name.endswith(".threshold") else int)
+        except BaseException as error:
+            self.meta["restore_error"] = f"{type(error).__name__}: {error}"
+            raise
+
+
 class PositionFlight:
     """Single-threaded setpoints. Every arm attempt is paired with stop/disarm cleanup.
 
@@ -673,13 +725,14 @@ class PositionFlight:
     """
 
     def __init__(self, cf, recorder, event, setpoint_writer, clock=time.monotonic, sleep=time.sleep,
-                 *, origin=None, lighthouse=False):
+                 *, origin=None, lighthouse=False, flow_gate=False):
         self.cf, self.recorder, self.event, self.writer = cf, recorder, event, setpoint_writer
         self.clock, self.sleep = clock, sleep
         self.z = 0.0
         self.origin = origin or FlightOrigin()
         self.x, self.y = self.origin.x_m, self.origin.y_m
         self.lighthouse = lighthouse
+        self.flow_gate = flow_gate
         self.arm_attempted = False
         self.cleanup_errors = []
 
@@ -735,12 +788,13 @@ class PositionFlight:
     def run(self, height, duration, shuttle=None, speed=SHUTTLE_SPEED_M_S, step=None):
         completed = False
         trajectory = step or shuttle
+        guarded = self.lighthouse or self.flow_gate or step is not None
         def check_position(data):
             distance = trajectory[0] if trajectory else 0.0
-            self.origin.check_fence(data, distance, height)
+            self.origin.check_fence(data, distance, height, "Flow-only" if self.flow_gate else "Lighthouse")
         if self.lighthouse:
             self.recorder.watch_lighthouse_flight(check_position)
-        elif step:
+        elif guarded:
             with self.recorder.lock:
                 check_position(self.recorder.latest())
                 self.recorder.position_guard = check_position
@@ -768,7 +822,7 @@ class PositionFlight:
                 self.stream(hold, lambda _: height, "step_back", forward_at=lambda _: 0.0)
             elif duration:
                 self.stream(duration, lambda _: height, "hover")
-            if self.lighthouse or step:
+            if guarded:
                 # A fault during normal descent also enters the land-in-place cleanup below.
                 self.land(monitor=True)
             completed = True
@@ -776,7 +830,9 @@ class PositionFlight:
             if self.arm_attempted:
                 try:
                     # Abort where the aircraft is. With stale logging, hold the last command XY.
-                    if (self.lighthouse or step) and not completed and self.z > 0:
+                    # A zero landing setpoint may precede actual touchdown.
+                    gate_landing = self.flow_gate and self.recorder.phase == "landing"
+                    if guarded and not completed and (self.z > 0 or gate_landing):
                         pose = self.recorder.fresh_position()
                         if pose:
                             self.x, self.y = pose["stateEstimate.x"], pose["stateEstimate.y"]
@@ -790,7 +846,7 @@ class PositionFlight:
                     self.stop_and_disarm()
             if self.lighthouse:
                 self.recorder.watch_lighthouse_flight(None)
-            elif step:
+            elif guarded:
                 with self.recorder.lock:
                     self.recorder.position_guard = None
         if completed and self.cleanup_errors:
@@ -850,6 +906,8 @@ def parse_args(argv=None):
     p.add_argument("--metadata", type=Path, help="Session JSON, see session.example.json")
     p.add_argument("--ranger", action="store_true", help="Also log Multi-ranger front/back/left/right/up at at most 10 Hz")
     p.add_argument("--nis", action="store_true", help="Also record flow NIS, gate states and counters at --period")
+    p.add_argument("--flow-gate", type=int, choices=(0, 2),
+                   help="Flow deck only: temporarily select stock (0) or v2 (2) and record --nis")
     p.add_argument("--lighthouse", action="store_true",
                    help="Use a two-station Lighthouse reference and temporarily disable onboard Flow fusion")
     p.add_argument("--horizontal", choices=("pid", "lqr"), help="Select, log and verify the horizontal controller")
@@ -862,6 +920,10 @@ def parse_args(argv=None):
     p.add_argument("--speed", type=float, default=SHUTTLE_SPEED_M_S, help="Shuttle speed in m/s (default 0.2)")
     p.add_argument("--out", type=Path, default=REAL_DIR / "data")
     args = p.parse_args(argv)
+    if args.flow_gate is not None:
+        if args.lighthouse:
+            p.error("--flow-gate and --lighthouse cannot be used together")
+        args.nis = True
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.name):
         p.error("--name must contain only letters, digits, _ or -")
     if args.step and not args.height:
@@ -905,8 +967,10 @@ def collect(cf, args, session, directory):
     origin = time.monotonic()
     recorder = Recorder(cf, directory, args.period, origin, ranger=args.ranger, nis=args.nis,
                         lighthouse=args.lighthouse, horizontal=args.horizontal, step=bool(args.step))
+    gate = FlowGateSettings(cf, args.flow_gate) if args.flow_gate is not None else None
     arguments = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()
-                 if (k not in ("nis", "lighthouse", "shuttle", "step", "horizontal", "pid_limit_deg") or v) and (k != "speed" or args.shuttle)}
+                 if (k not in ("nis", "lighthouse", "shuttle", "step", "horizontal", "pid_limit_deg") or v)
+                 and (k != "speed" or args.shuttle) and (k != "flow_gate" or v is not None)}
     meta = {"schema_version": 1, "start_time_utc": datetime.now(timezone.utc).isoformat(),
             "arguments": arguments,
             "session": session, "cflib_version": importlib.metadata.version("cflib"),
@@ -948,6 +1012,15 @@ def collect(cf, args, session, directory):
         meta["parameters_before"] = parameter_snapshot(cf)
         # Automatically recorded raw revision fields; do not invent a firmware SHA.
         meta["firmware_reported"] = meta["parameters_before"].get("firmware", {})
+        if gate is not None:
+            meta["flow_gate"] = gate.meta
+            gate.prepare(recorder.log_blocks)
+            # Reuse the existing motor-off check before changing any flight setting.
+            recorder.start()
+            recorder.wait_ready()
+            initial_data = recorder.latest()
+            if any(initial_data[f"motor.m{i}"] != 0 for i in range(1, 5)):
+                raise LoggingError("--flow-gate setup requires all four motor commands to be zero")
         if horizontal_requested:
             meta["firmware_toc_sha256"] = horizontal_toc(cf, args)
             horizontal = HorizontalSettings(cf, args.horizontal, args.pid_limit_deg)
@@ -971,6 +1044,9 @@ def collect(cf, args, session, directory):
             save_meta()
             restore_motion = original  # Set before writing: an interrupted write may still have reached the device.
             motion["active_readback"] = write_motion_disable(cf, 1)
+        if gate is not None:
+            save_meta()
+            gate.apply()
         if args.height:
             if not args.lighthouse:
                 if cf.param.get_value("deck.bcFlow2") != "1":
@@ -983,12 +1059,14 @@ def collect(cf, args, session, directory):
         if horizontal is not None:
             horizontal.apply()
         meta["parameters_active"] = parameter_snapshot(cf)
-        recorder.start()
-        if args.lighthouse:
+        if gate is None:
+            recorder.start()
+        if args.lighthouse or gate is not None:
             rate = sum(1000 / b["period_ms"] for b in recorder.blocks.values())
             meta["requested_log_packets_s"] = rate
             print(f"Requested {rate:g} log packets/s (downlink)", flush=True)
-        recorder.wait_ready()
+        if gate is None:
+            recorder.wait_ready()
         if args.lighthouse:
             wait_for(lambda: tracking_stations(recorder.latest()).bit_count() >= 2, LOG_START_TIMEOUT_S,
                      "Two Lighthouse stations must be received, active, calibrated and have valid geometry",
@@ -1002,7 +1080,7 @@ def collect(cf, args, session, directory):
             until = time.monotonic() + 2
             wait_for(lambda: time.monotonic() >= until, 3, "EKF settling wait", recorder.check)
             flight_origin = None
-            if args.lighthouse or args.shuttle or args.step:
+            if args.lighthouse or args.shuttle or args.step or gate is not None:
                 event("measure_origin")
                 flight_origin, stats = recorder.measure_origin(args.lighthouse)
                 meta["flight_origin"] = asdict(flight_origin)
@@ -1020,7 +1098,8 @@ def collect(cf, args, session, directory):
             with (directory / "setpoints.csv").open("w", newline="") as file:
                 writer = csv.writer(file)
                 writer.writerow(["host_elapsed_s", "phase", "x_m", "y_m", "z_m", "yaw_deg"])
-                flight = PositionFlight(cf, recorder, event, writer, origin=flight_origin, lighthouse=args.lighthouse)
+                flight = PositionFlight(cf, recorder, event, writer, origin=flight_origin,
+                                        lighthouse=args.lighthouse, flow_gate=gate is not None)
                 flight.run(args.height, args.duration, args.shuttle, args.speed, step=args.step)
             event("post_landing")
             end = time.monotonic() + 1
@@ -1048,6 +1127,14 @@ def collect(cf, args, session, directory):
             recorder.errors.append(f"recorder cleanup: {type(error).__name__}: {error}")
             if isinstance(error, KeyboardInterrupt) and code == 0:
                 meta["status"], code = "interrupted", 130
+        if gate is not None:
+            # PositionFlight has already run its landing and stop/disarm finally.
+            try:
+                gate.finish()
+            except BaseException as error:
+                print(f"Check flowGate settings on the device: {error}", file=sys.stderr)
+                if code == 0:
+                    meta["status"], code = ("interrupted", 130) if isinstance(error, KeyboardInterrupt) else ("failed", 1)
         if horizontal is not None:
             for name, error in horizontal.finish():
                 print(f"Check {name} on the device: cleanup read-back unconfirmed ({error})", file=sys.stderr)

@@ -75,6 +75,58 @@ cp -n real/session.example.json real/session.json
 
 每次 run 自动保存：CLI arguments、UTC 时间、logger hash、host repo commit、Python/cflib version、CRTP protocol version、机载 firmware revision 字段、运行前/运行中的完整 parameter snapshot、log types/bytes、phase events、packet counts/max gaps、failure/interruption 状态。`meta.json` 会复制当次 session 内容，因此以后修改 session 不会改变旧实验。
 
+### Flow-only NIS gate 实机对照
+
+在 repo root 运行。装 Flow deck v2，取下 Lighthouse deck。每次从同一处地面 tape cross 起飞，朝向相同，保持地面和照明一致。四次 hover 按 OFF、ON、OFF、ON 交替。普通地面和白纸 shuttle 分开比较，每种地面各一对。所有飞行目标高度 0.6 m，无 fault injection。该 firmware 默认使用 stock PID。用每次 run 的 `parameters_active.hlqr.enable=0` 核对两组的 horizontal controller。
+
+```bash
+python3 real/log_flight.py --name gate_static_off --height 0 --duration 5 --period 20 --flow-gate 0
+
+python3 real/log_flight.py --name gate_hover_off_1 --height 0.6 --duration 20 --period 20 --flow-gate 0 --note surface=normal_floor
+python3 real/log_flight.py --name gate_hover_on_1  --height 0.6 --duration 20 --period 20 --flow-gate 2 --note surface=normal_floor
+python3 real/log_flight.py --name gate_hover_off_2 --height 0.6 --duration 20 --period 20 --flow-gate 0 --note surface=normal_floor
+python3 real/log_flight.py --name gate_hover_on_2  --height 0.6 --duration 20 --period 20 --flow-gate 2 --note surface=normal_floor
+
+python3 real/log_flight.py --name gate_shuttle_off --height 0.6 --shuttle 1,3 --speed 0.3 --duration 0 --period 20 --flow-gate 0 --note surface=normal_floor
+python3 real/log_flight.py --name gate_shuttle_on  --height 0.6 --shuttle 1,3 --speed 0.3 --duration 0 --period 20 --flow-gate 2 --note surface=normal_floor
+
+# 可选，在起飞朝向前方 0.25 到 0.75 m 铺一段 matte white paper。
+python3 real/log_flight.py --name gate_paper_off --height 0.6 --shuttle 1,3 --speed 0.3 --duration 0 --period 20 --flow-gate 0 --note surface=matte_paper
+python3 real/log_flight.py --name gate_paper_on  --height 0.6 --shuttle 1,3 --speed 0.3 --duration 0 --period 20 --flow-gate 2 --note surface=matte_paper
+```
+
+- `--flow-gate 0` 选择 stock Flow update，`2` 选择 v2。两种都启用 `--nis`。logger 先检查 device TOC，再从设备读取 `deck.bcLighthouse4=0`、`deck.bcFlow2=1`、`motion.disable=0`。这组实验和 `--lighthouse` 互斥。
+- gate 写入 RAM，独立读回 mode 后才执行飞行的 EKF reset。static check 只检查配置和 logging。每次 arm attempt 的 landing 和 stop/disarm cleanup 会先于 gate restore。查看 `meta.json → flow_gate → parameters` 的 before、requested、active_readback、after_readback。失联等情况会标记恢复失败。threshold、maxReject、recoverK 仅读取。单独使用 `--nis` 仍只观察 gate。
+- flow-only hover 和 shuttle 都先测起飞位置和 yaw。geofence 检查起飞坐标系内的 onboard EKF estimate。走廊沿前进方向覆盖起点至目标，两端和左右各留 0.5 m，高度为起飞位置相对 −0.3 m 至目标高度 +0.3 m。越界后用最新可用 estimated XY 原地下降，位置过期时保持最后的 commanded XY。**Flow-only estimate 会漂移，真机可能已越过物理边界而 estimate 仍在范围内。** 现有 flight limits 为高度 0.1–1.0 m、shuttle 单程最长 1.5 m、最高 0.3 m/s、hover 最长 120 s。logger 记录 `pm.vbat`，没有起飞电压门槛。
+- 上述九条命令使用 `--period 20`，每次请求 **270 个 log packets/s**。IMU、position/velocity、attitude、Flow/motors 和 NIS 各 50 Hz，status 为 20 Hz。飞行另有约 50 个上行 setpoints/s。此前 490 packets/s 时曾遇 0.3–0.5 s 的 host/radio stall。50 Hz 的 Flow 和 NIS snapshots 可能跳过中间的 EKF update。在同一 reset epoch 的有效、未饱和区间内，每轴的 rejection 数仍然准确，因为 firmware 的 cumulative counters `rejX/Y` 会累计两次 snapshot 之间的每一次 rejection。
+
+每次飞完手填。用卷尺量起飞标记到实际落点的水平距离。现场观察是否完成、有无 abort 或人工介入、oscillation 是否持续增大。
+
+| Run | 完成且无 abort/人工介入 (Y/N) | 落点偏移 (cm) | 起飞前电压 (V) | Oscillation 是否增大 / 其他观察 |
+|---|---|---:|---:|---|
+| hover OFF 1 | | | | |
+| hover ON 1 | | | | |
+| hover OFF 2 | | | | |
+| hover ON 2 | | | | |
+| normal shuttle OFF | | | | |
+| normal shuttle ON | | | | |
+| paper shuttle OFF | | | | |
+| paper shuttle ON | | | | |
+
+**离线分析。** 传入本轮 flight folders，在输出目录生成每个 flight 的 NIS 图，表格打印到 terminal。普通地面和纸面用 commands 中的 `surface=` 标签分组。以下命令在 repo root 执行，glob 对应上面的 run 名。
+
+```bash
+python3 real/analyze_gate.py real/data/*_gate_hover_* real/data/*_gate_shuttle_* --out gate-plots
+python3 real/analyze_gate.py real/data/*_gate_paper_* --paper 0.25,0.75 --out gate-paper-plots
+```
+
+- near ground 合并 takeoff 和 landing，两者也分别列出。air 包含 settle、hover、shuttle_out/back 和两端 hold。离线 replay 的 near-ground rejection 为 502/4,450，cruise 为 2/17,681。这里用于选择观察阶段。每组报告状态等于 `0xB0` 的 Flow snapshot 数、`0x30` 占所有 Flow snapshots 的比例，以及 X 或 Y 的 NIS 严格大于 9 的 snapshot 数，一行最多计一次。log 可能多次采到旧 NIS，也可能跳过 update。
+- 每轴 `rej` 的增量是实际 rejection 数。在 v2，每次 forced accept 都会增加一次 `entry`。同一 reset epoch 内，re-arm 数等于 entry 增量加上区间初始 RECOVERY 指示值，再减去末尾 RECOVERY 指示值。事件归入较晚 snapshot 的阶段，RECOVERY 时长按较早状态持续到下一个 snapshot 估算，超过 0.5 s 的空档不计时。时间精度受 log period 限制。mode 0 仍计算 NIS，reject counter 不增长。改 mode 只在下一次 Flow update 重置两轴 streak 和状态，累计数由 EKF reset 清零，log 镜像在下次 Flow update 刷新。[Flow configuration](../src/modules/src/kalman_core/mm_flow.c) · [Gate decisions and reset](../src/modules/src/kalman_core/kalman_core.c)
+- 同一 log block 内的 gate state 和 counters 可能在不同瞬间读到。任一轴的 state 和 counters 不一致时，两轴都跳过该区间的事件和 RECOVERY 时长。每次 flight 分别列出 `inconsistent intervals` 和 `skipped reset/saturated intervals`，其余区间继续分析。
+- Hover 用各轴 sample SD 和 max−min。shuttle 偏移是起飞朝向坐标系内最大的横向绝对值。`takeoff+settle peak Z minus target (m)` 取 takeoff 和 settle 两阶段最高的 estimated Z，减去绝对 target Z，可以为负。起飞的 max |roll| 和 max |pitch| 只取 takeoff 阶段。landing 位移从第一条 landing pose 算起。touchdown 用 downward ToF 的回地读数估计，先确认有离地读数，再找第一次连续 100 ms 回到起飞地面 median +10 mm 以内的有效读数。缺少地面参考或回地证据时，显示 `n/a`。最小电压取自整次 attitude log。
+- `--paper X0,X1` 使用起飞朝向上的 estimated position，两端均包含。Flow 和 NIS 以 device time 匹配 pose，缺少相邻 pose 或相隔超过 0.5 s 时列为位置未知。漂移会影响纸面归类。每组按时间顺序列每次 flight、同 mode 的 repeat spread（max−min）和 mean ON 减 mean OFF。每个 mode 只有两次时，spread 是唯一的 flight-to-flight variation 估计，差值的绝对值小于或等于这一量级时不能归因于 gate。单次 run 的 spread 为 `n/a`。
+
+
 ## 4. 按优先级采集
 
 这是实验安排建议，置信度中高；时长和重复次数是本项目计划，不是 sensor 厂商给出的 calibration 标准。
