@@ -46,7 +46,9 @@ Shared C algorithms can be tested in sim and reused on hardware after adding the
     ├── build_scene.py            generates scenes/arena.usd
     ├── build_mission_scene.py    generates a mission's scene, e.g. scenes/matlab_room.usd
     ├── run_sim.py                main entry point
-    ├── mission_flight.py         --mission: takeoff -> WedgeBug navigation -> hold
+    ├── mission_flight.py         --mission: the drone app's sequence (preflight, takeoff, navigate, hold, land)
+    ├── replay_mission.py         replays a logged mission flight in the window at 1x (screen recording)
+    ├── show_mission.sh           host launcher for replay_mission.py: sim/show_mission.sh one_box 1
     ├── safety/                  optional Primary/Backup, arbiter, braking/hold/recovery
     ├── SAFETY.md                integration, assumptions and live-validation commands
     ├── plot_safety.py            plot Safety state/commands/margins from a mission CSV
@@ -57,6 +59,7 @@ Shared C algorithms can be tested in sim and reused on hardware after adding the
     ├── assets/crazyflie/          bundled local drone USD and schema layer
     ├── scenes/arena.usd          walls + obstacles (no drone)
     ├── scenes/matlab_room.usd    the MATLAB mission's 10 x 8 m room
+    ├── scenes/mission_*.usd      the real-drone missions' rooms (real/missions/*.json)
     ├── BASELINE_EKF.md           source audit, assumptions, measured results
     ├── plot_flight.py / plot_ekf.py / plot_mission.py
     ├── tests/                    unit tests and headless PhysX smoke tests
@@ -282,7 +285,7 @@ All commands below run **inside the container**, unless labeled host. GUI is the
 | `/isaac-sim/python.sh /workspace/sim/run_sim.py --mode firmware_pid --mission matlab_main` | WedgeBug navigation (C firmware navigator) through the MATLAB mission, PID on ground truth |
 | `/isaac-sim/python.sh /workspace/sim/run_sim.py --mode ekf_closed_loop --mission matlab_main` | Same mission; navigator and PID see only the EKF estimate |
 | `/isaac-sim/python.sh /workspace/sim/run_sim.py --mode firmware_pid --mission matlab_main --navigator python` | Same mission with the Python reference navigator |
-| `/isaac-sim/python.sh /workspace/sim/run_sim.py --mode firmware_pid --mission matlab_main --headless` | No window; exits once the drone holds at the goal and prints a mission summary |
+| `/isaac-sim/python.sh /workspace/sim/run_sim.py --mode firmware_pid --mission matlab_main --headless` | No window; exits once the drone has landed and prints a mission summary |
 
 In either EKF mode, bench-measured IMU/ToF noise (and the still-assumed Flow noise) is on by default; `--noise off` gives ideal sensors. `--seed 7` selects the default repeatable noise realization. Noise-off retains the firmware filters, process noise, and measurement covariance. `--noise on` is rejected in non-EKF modes, which do not use these sensor models.
 
@@ -292,7 +295,7 @@ The EKF modes with `run_sim.py --demo` default to 0-10 s takeoff/settle, 10-15 s
 
 The four-case comparison runner (`tests/smoke_firmware_ekf.py`) and video recorder retain the original 10 s hover default from `HOVER_HOLD_S` in `flight_demo.py`, giving the original 0-10 / 10-20 / 20-30 s schedule. `plot_ekf.py` reads phase boundaries from each CSV, so both schedules are supported. Compare drift only over matched hover durations.
 
-The ground-truth firmware demo instead switches phases after meeting position/speed tolerances. GUI demos and missions continue holding the final target until the window is closed; `--headless` with `--demo` or `--mission` exits when the run completes. `--steps N` bounds any mode by physics steps; 1000 steps represent 1 simulation second, not necessarily 1 wall-clock second.
+The ground-truth firmware demo instead switches phases after meeting position/speed tolerances. GUI demos continue holding the final target until the window is closed; a GUI mission lands, stops its motors and stays open. `--headless` with `--demo` or `--mission` exits when the run completes. `--steps N` bounds any mode by physics steps; 1000 steps represent 1 simulation second, not necessarily 1 wall-clock second.
 
 ### WedgeBug navigation missions
 
@@ -324,13 +327,16 @@ state the PID sees (truth or EKF) ─────┼─> wedgebugStep()  50 Hz  
 
 - **The navigator is firmware C code.** [apps/wedgebug/src/wedgebug.c](../apps/wedgebug/src/wedgebug.c) has no RTOS or driver dependencies, uses single-precision floats and fixed buffers, and is compiled into `cffirmware` (rebuild the bindings after editing it). On the drone, [apps/wedgebug](../apps/wedgebug/README.md) runs the same core in an app task: it calls `wedgebugStep()` at 50 Hz with the EKF state and the Multi-ranger frames and sends the output with `commanderSetSetpoint()` (build, flash and hardware test plan in its README).
 - `--navigator python` uses the reference port in [navigation/wedgebug.py](navigation/wedgebug.py) instead. Both are line-by-line ports of `navigator_step.m`.
-- **Sequence:** take off to `--target-z` above the mission start and settle for 1 s, navigate, then hold position at the goal. Headless runs exit when the drone holds at the goal.
+- **Sequence:** the drone app's, from [apps/wedgebug/src/wedgebug_app.c](../apps/wedgebug/src/wedgebug_app.c), stepped at its 50 Hz. The drone starts on the floor with the motors off for the 2 s preflight (EKF settling, then the same checks). It climbs at 0.2 m/s to `--target-z` (the mission's `height`) over the start, then settles until it has been within 0.1 m and 0.1 m/s for 1 s. It navigates, then brakes (until under 0.05 m/s, at most 3 s) and holds that point for the mission's `hold_time` (2 s). It lands at 0.2 m/s where it is, holds z = 0 for 0.5 s and stops the motors. The app's guards also land it: leaving the fence or going above 1.5 m (on the estimate), navigating longer than `max_time`, ranger frames stopping for 0.5 s, or not settling within 10 s. Radio, battery, the up-sensor stop and the supervisor are not modelled. Headless runs exit once the motors stop. `<csv>.summary.json` gives `end_reason` (`done` or the guard) and `landed`, the true position at motor stop: compare that with where the real drone landed. The 2-D simulator and MATLAB stay top-down, from navigation start to the goal, with no takeoff or landing.
 - **What the navigator sees:** ground truth in `firmware_pid` and `ekf_shadow`, the EKF estimate in `ekf_closed_loop`. Missions start the EKF at the mission start (`kalman.initialX/Y`); Flow/ToF still give no absolute XY, so expect position drift with `--noise on`.
 - **Rangers:** the same [ranger.py](ranger.py) deck as every other mode (see [RANGER.md](RANGER.md)), modelled on the real Multi-ranger: a cone per sensor (nearest hit) as wide as the real deck's measured effective view, ±2° (the datasheet says 27°; see RANGER.md), 4 m range, whole millimetres, cast from each sensor face on the deck edge, measured every 100 ms and delivered 100 ms later, as the firmware driver does. Rays come from the true pose, so attitude tilts them. The navigator reads front/left/back/right; `--ranger-noise on` adds its noise. `--mission` requires `--ranger on`. MATLAB and the 2-D simulator below use the same model in the horizontal plane, still with the 27° cone.
 - **Invalid readings are unknown, not open space:** a no-return reaches the navigator as `inf`, an invalid reading (or none yet) as `NaN` (`mission_flight.deck_ranges`, from `range_<dir>_status`). Every distance rule also has 0.15 m of hysteresis.
 - **Readings carry their heading:** missions always pass the navigator each ranger frame paired with the pose it was measured at (`safety.EstimatedRangeTransport`, the estimate in `ekf_closed_loop`). Sweeps use the measurement heading, wall-following fits the wall's direction from successive side readings, and the drone slows down passing close to side obstacles. See the navigator section of the [MATLAB README](../matlab-trajectory-sim/README.md).
 - **Missions** live in [navigation/missions.py](navigation/missions.py): room, obstacles, start, waypoints, goal, scene file. `matlab_main` is the full mission from `main.m` (commented out there; `main.m` now flies one box), unchanged, in a 10 x 8 m room with its corner at the world origin. A new mission needs its scene built once with `build_mission_scene.py --mission NAME`; that script never writes `arena.usd`. `--mission` also takes a real-drone mission file such as `real/missions/one_box.json` (scene `scenes/mission_one_box.usd`; walls 1 m outside the file's fence, obstacles at their `height`, flight height from the file unless `--target-z`). `--nav vCruise=0.3` and `--baseline` match the drone runner's options; the run also writes `<csv>.summary.json` for `real/compare_runs.py` (see [apps/wedgebug/README.md](../apps/wedgebug/README.md)).
 - **CSV:** `build/missions/<mission>_<mode>[_baseline][_safety]_seed<N>.csv` (one file per `--seed`) adds navigator mode/phase/waypoint, the four ranges, and the commanded velocity and yaw rate to the usual firmware columns.
+- **Watching or screen-recording a run:** on the host, `sim/show_mission.sh one_box 1` replays the batch flight `build/missions/one_box_ekf_closed_loop_seed1.csv` in the Isaac Sim window with [replay_mission.py](replay_mission.py). `sim/show_mission.sh RUN.csv` replays any mission flight CSV in the repo. It opens paused at the start: frame the view, start the recorder, then press Play. No physics runs: the drone follows the logged pose (logged every 1 ms) against the wall clock. The recording is therefore the logged flight at exactly 1x, as smooth as the window can draw. Pause holds it and Stop goes back to the start. The container's user is not on your X server's access list, so the script gives the container a copy of your display cookie.
+- **Flying live in the window:** add `--realtime --start-paused` to a GUI `run_sim.py --mission` run. It plays slower than real time: each 1 ms step (PhysX, controller, EKF, ranger and logging) takes about 1.2 ms headless, more with the window drawing. When the drone stops its motors it prints `Real time: S s simulated in W s of wall-clock time`. Stop then Play restarts the mission with the noise sequence continuing, so the flight differs; relaunch to repeat it.
+- **GUI resolution:** the viewport renders at its size on screen (`GUI_CONFIG` in [run_sim.py](run_sim.py)). Isaac's default renders 1280 x 720 (640 x 360 with DLSS Performance) and stretches that to the window, which is blurry when maximized.
 
 Without Isaac Sim, the 2-D kinematic simulator reproduces the MATLAB results (matlab_main, with the default 2 mm ranger noise: goal at 74.4 s, closest gap 0.13 m) and compares the C and Python navigators:
 
@@ -465,8 +471,8 @@ These are idealized baseline results, not a validated prediction of real-flight 
 | `groups: cannot find name for group ID ...` | Harmless warning when entering the container. Ignore. |
 | `Permission denied` on a file in `/workspace` | Check `ls -l` and `getfacl` on the host. A missing ACL, parent-directory access, or restrictive ACL mask can cause this. Reapply the setup ACL entries to the affected path. If the entry exists but its mask blocks it, `chmod 664 <file>` or `chmod 775 <dir>` can restore the mask; replace the placeholders with actual paths. |
 | `Failed to open stage ...usd` | Check that the repo mount, local USD path, and referenced asset files exist and are readable. Check permissions before regenerating the scene. |
-| Isaac Sim window does not appear | Run `xhost '+si:localuser:#1234'` on the host. Check the container's `DISPLAY`, the `/tmp/.X11-unix` mount, and that the host has a graphical session. |
-| First launch looks frozen | Shader compilation. Wait a few minutes. |
+| Isaac Sim window does not appear | Run `xhost '+si:localuser:#1234'` on the host. Check the container's `DISPLAY`, the `/tmp/.X11-unix` mount, and that the host has a graphical session. `sim/show_mission.sh` needs no `xhost` entry: it gives the container a copy of your display cookie. |
+| First launch looks frozen | Shader compilation (about a minute on an RTX 5070 Ti, cached afterwards). If Ubuntu says the window is not responding, click Wait: Force Quit kills Isaac Sim (`X connection to :1 broken`). |
 | `ModuleNotFoundError: cffirmware` | Build the bindings using Python 3.11. `cf-sim:dev` already sets `PYTHONPATH=/workspace/build`; if using another environment, set it explicitly. |
 | Sim behaves like old firmware code | You changed C code but did not rebuild bindings. |
 | `docker: Error ... name "/cf_sim_dev" is already in use` | Reuse it with `docker start cf_sim_dev` if stopped, then `docker exec -it cf_sim_dev bash`. |

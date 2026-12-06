@@ -75,7 +75,7 @@ def main():
                     runtime.apply_command(command)
                     if 'estimate' in command: mission_run.observe_estimate(command['estimate'])
                     flight.write(state,target,command,mission_run.phase,mission_run.log_fields())
-                    if mission_run.phase!='takeoff':
+                    if mission_run.phase in ('navigate','arrive','hold'):  # Safety's scope: level flight
                         max_nav_altitude_error=max(max_nav_altitude_error,abs(float(state['position_m'][2])-1.))
                         assert abs(target['position_m'][2]-1.)<1e-9,'Safety changed the altitude target'
                         assert 'velocity_body_m_s' in target
