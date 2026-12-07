@@ -1,0 +1,10 @@
+start (0.0, 0.0) heading 0.0 deg, 1 target(s), height 0.30 m
+IDLE -> PREFLIGHT
+PREFLIGHT -> TAKEOFF
+TAKEOFF -> SETTLE
+SETTLE -> NAVIGATE
+Safety Ranger data stale; landing
+landing, reason 17
+NAVIGATE -> LAND
+mission ended, reason 17
+LAND -> IDLE

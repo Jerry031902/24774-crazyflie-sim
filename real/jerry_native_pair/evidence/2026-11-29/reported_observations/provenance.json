@@ -1,0 +1,12 @@
+{
+  "clean": {
+    "source_local": "/home/kelvin/Projects/24774-crazyflie-sim/output/native_safety_pair_20261129/analysis.json",
+    "sha256": "822dcd0532171ffe934fae04e8b8797c202fd565d4aabc0a75ebae85db743d9e",
+    "scope": "Prior local analysis states user-reported no contacts/manual interventions; not verified from flight telemetry alone."
+  },
+  "fan": {
+    "source_local": "/home/kelvin/Projects/24774-crazyflie-sim/output/native_safety_fan_20261129/analysis.json",
+    "sha256": "9c93e42d6571615b1458220ad195261541e7650438de1aea5b1efcdc8241d941",
+    "scope": "Prior local analysis states user-reported no contacts/manual interventions; not verified from flight telemetry alone."
+  }
+}

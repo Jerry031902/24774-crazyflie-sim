@@ -1,0 +1,199 @@
+{
+  "date": "2026-11-29",
+  "firmware_version": 5,
+  "flights": [
+    {
+      "mode": "off",
+      "repetition": 1,
+      "source": "20261129T212644Z_wedgebug_native_off_r1",
+      "navigation_s": 60.5,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10125014919121347,
+      "safety_brake_count": 0,
+      "safety_scan_handoff_count": 0,
+      "sweeps": 1,
+      "navigation_hits": 2,
+      "first_scan_front_reading_m": 0.316,
+      "min_valid_horizontal_ranger_m": 0.188,
+      "mean_estimated_horizontal_speed_m_s": 0.09029073818221113,
+      "initial_logged_battery_v": 4.069794654846191,
+      "min_navigation_battery_v": 3.5472140312194824,
+      "telemetry_errors": 0,
+      "handoffs": []
+    },
+    {
+      "mode": "on",
+      "repetition": 1,
+      "source": "20261129T212826Z_wedgebug_native_on_r1",
+      "navigation_s": 60.3,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10093209271701221,
+      "safety_brake_count": 1,
+      "safety_scan_handoff_count": 1,
+      "sweeps": 1,
+      "navigation_hits": 1,
+      "first_scan_front_reading_m": 0.418,
+      "min_valid_horizontal_ranger_m": 0.18,
+      "mean_estimated_horizontal_speed_m_s": 0.09182119967569653,
+      "initial_logged_battery_v": 3.9114370346069336,
+      "min_navigation_battery_v": 3.4258065223693848,
+      "telemetry_errors": 0,
+      "handoffs": [
+        {
+          "time_s": 13.143,
+          "x_m": 1.3004895448684692,
+          "y_m": -0.03357473015785217,
+          "front_m": 0.4180000126361847,
+          "stop_requirement_m": 0.4213392734527588
+        }
+      ]
+    },
+    {
+      "mode": "off",
+      "repetition": 2,
+      "source": "20261129T213331Z_wedgebug_native_off_r2",
+      "navigation_s": 62.4,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10048354816136164,
+      "safety_brake_count": 0,
+      "safety_scan_handoff_count": 0,
+      "sweeps": 1,
+      "navigation_hits": 2,
+      "first_scan_front_reading_m": 0.317,
+      "min_valid_horizontal_ranger_m": 0.13,
+      "mean_estimated_horizontal_speed_m_s": 0.08959894171317834,
+      "initial_logged_battery_v": 4.00117301940918,
+      "min_navigation_battery_v": 3.4785923957824707,
+      "telemetry_errors": 0,
+      "handoffs": []
+    },
+    {
+      "mode": "on",
+      "repetition": 2,
+      "source": "20261129T213153Z_wedgebug_native_on_r2",
+      "navigation_s": 56.6,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10044287105095186,
+      "safety_brake_count": 1,
+      "safety_scan_handoff_count": 1,
+      "sweeps": 1,
+      "navigation_hits": 1,
+      "first_scan_front_reading_m": 0.405,
+      "min_valid_horizontal_ranger_m": 0.168,
+      "mean_estimated_horizontal_speed_m_s": 0.09005680011669899,
+      "initial_logged_battery_v": 4.127859115600586,
+      "min_navigation_battery_v": 3.5841643810272217,
+      "telemetry_errors": 0,
+      "handoffs": [
+        {
+          "time_s": 12.103,
+          "x_m": 1.2635610103607178,
+          "y_m": -0.0012521003372967243,
+          "front_m": 0.4050000011920929,
+          "stop_requirement_m": 0.40425193309783936
+        }
+      ]
+    },
+    {
+      "mode": "off",
+      "repetition": 3,
+      "source": "20261129T214813Z_wedgebug_native_off_r3",
+      "navigation_s": 69.2,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.10025616872598307,
+      "safety_brake_count": 0,
+      "safety_scan_handoff_count": 0,
+      "sweeps": 1,
+      "navigation_hits": 2,
+      "first_scan_front_reading_m": 0.315,
+      "min_valid_horizontal_ranger_m": 0.147,
+      "mean_estimated_horizontal_speed_m_s": 0.08929471252064423,
+      "initial_logged_battery_v": 3.869208335876465,
+      "min_navigation_battery_v": 3.1196482181549072,
+      "telemetry_errors": 0,
+      "handoffs": []
+    },
+    {
+      "mode": "on",
+      "repetition": 3,
+      "source": "20261129T214608Z_wedgebug_native_on_r3",
+      "navigation_s": 78.4,
+      "completed": true,
+      "collision_observed": false,
+      "external_intervention": false,
+      "contact_evidence": "User observation, supplied in chat on 2026-11-29",
+      "goal_error_estimate_m": 0.1017641112310144,
+      "safety_brake_count": 2,
+      "safety_scan_handoff_count": 2,
+      "sweeps": 2,
+      "navigation_hits": 1,
+      "first_scan_front_reading_m": 0.408,
+      "min_valid_horizontal_ranger_m": 0.113,
+      "mean_estimated_horizontal_speed_m_s": 0.08934900726066124,
+      "initial_logged_battery_v": 4.059237480163574,
+      "min_navigation_battery_v": 3.278005838394165,
+      "telemetry_errors": 0,
+      "handoffs": [
+        {
+          "time_s": 13.989,
+          "x_m": 1.290807843208313,
+          "y_m": 0.035084113478660583,
+          "front_m": 0.40799999237060547,
+          "stop_requirement_m": 0.4175456166267395
+        },
+        {
+          "time_s": 56.089,
+          "x_m": 2.995499610900879,
+          "y_m": 1.2060997486114502,
+          "front_m": 0.41499999165534973,
+          "stop_requirement_m": 0.4170418977737427
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "off": {
+      "n": 3,
+      "completed": 3,
+      "observed_collisions": 0,
+      "external_interventions": 0,
+      "navigation_mean_s": 64.03333333333335,
+      "navigation_sample_std_s": 4.57420302712214,
+      "first_scan_front_mean_m": 0.316
+    },
+    "on": {
+      "n": 3,
+      "completed": 3,
+      "observed_collisions": 0,
+      "external_interventions": 0,
+      "navigation_mean_s": 65.10000000000001,
+      "navigation_sample_std_s": 11.665761869676583,
+      "first_scan_front_mean_m": 0.41033333333333327
+    },
+    "on_minus_off_mean_percent": 1.665799062988027
+  },
+  "scope": "Six completed flights selected from supplied attachments; user reports no contact/manual intervention. Paths are mission-frame EKF estimates, not external ground truth. Box center(1.8,0), size(.6,.6) and fence are nominal metadata. Ranger minimum is a sensor reading, not geometric clearance. No smoothing, trajectory fitting or origin translation applied.",
+  "excluded_attempts": [
+    {
+      "source": "20261129T214535Z_wedgebug_native_on_r3",
+      "status": "failed",
+      "reason": "The app did not take up wedgebug.start; not one of the six completed flights."
+    }
+  ],
+  "conclusion": "Both modes completed all three flights. Mean navigation times are similar. ON requested earlier scanning; no measured collision-avoidance advantage is established by this clean low-speed batch. Battery state and chosen route differ between runs."
+}

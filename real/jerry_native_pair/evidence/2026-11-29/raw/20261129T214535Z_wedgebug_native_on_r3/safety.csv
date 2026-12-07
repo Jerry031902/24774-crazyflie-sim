@@ -1,0 +1,5 @@
+timestamp_ms,host_s,wbsafety.enabled,wbsafety.state,wbsafety.reason,wbsafety.brakes,wbsafety.resumes,wbsafety.gap,wbsafety.age,wbsafety.freeze,wbsafety.front,wbsafety.stopDist
+11234,3.4414,0,0,0,0,0,0.0,0.0,0,0.0,0.0
+11334,3.5379,0,0,0,0,0,0.0,0.0,0,0.0,0.0
+11434,3.634,0,0,0,0,0,0.0,0.0,0,0.0,0.0
+11534,3.7367,0,0,0,0,0,0.0,0.0,0,0.0,0.0

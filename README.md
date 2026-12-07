@@ -1,3 +1,14 @@
+# Native Safety v5 — course project branch
+
+Start with [the complete project / LLM handoff](docs/SAFETY_PROJECT_HANDOFF.md)
+or [the native Safety quick start](real/jerry_native_pair/README.md).
+This branch adds optional onboard forward braking and frame-age protection to
+Jerry's unchanged WedgeBug navigator. It includes clean OFF/ON flights, three expected frozen-input landings, and fan
+trials with all incomplete attempts retained. The fan OFF-collision / ON-success
+contrast remains unobserved.
+
+---
+
 # Crazyflie Firmware  [![CI](https://github.com/bitcraze/crazyflie-firmware/workflows/CI/badge.svg)](https://github.com/bitcraze/crazyflie-firmware/actions?query=workflow%3ACI)
 
 This project contains the source code for the firmware used in the Crazyflie range of platforms, including the Crazyflie 2.x and the Roadrunner.

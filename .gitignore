@@ -58,3 +58,9 @@ compile_commands.json
 # Local warehouse exports, downloaded assets, and download reports.
 /sim/scenes/warehouse*
 /sim/scenes/htg_scene.usd
+
+# Native Safety: curated evidence lives under real/jerry_native_pair/evidence.
+/real/data/
+/real/jerry_native_pair/analysis_output/
+/.venv/
+/output/

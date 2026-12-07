@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "kind": "wedgebug_mission",
+  "start_time_utc": "2026-11-29T22:14:33.331287+00:00",
+  "mission": {
+    "name": "native_one_box_3m",
+    "description": "Measured setup to reproduce: one 60cm box centered on the route, near face at x=1.5m. Geometry is plotting metadata only. Jerry original navigator/PID, dSweep=0.3m in both modes.",
+    "start": [
+      0.0,
+      0.0
+    ],
+    "psi0_deg": 0.0,
+    "waypoints": [],
+    "goal": [
+      3.0,
+      0.0
+    ],
+    "height": 0.3,
+    "fence": [
+      -0.5,
+      3.8,
+      -1.5,
+      1.5
+    ],
+    "max_time": 120.0,
+    "hold_time": 2.0,
+    "obstacles": [
+      {
+        "kind": "box",
+        "name": "Box",
+        "center": [
+          1.8,
+          0.0
+        ],
+        "size": [
+          0.6,
+          0.6
+        ],
+        "height": 0.6
+      }
+    ],
+    "nav": {
+      "vCruise": 0.1,
+      "vFollow": 0.1,
+      "dSweep": 0.3
+    },
+    "targets": [
+      [
+        3.0,
+        0.0
+      ]
+    ]
+  },
+  "parameters_set": {
+    "wedgebug.nTargets": 1,
+    "wedgebug.startX": 0.0,
+    "wedgebug.startY": 0.0,
+    "wedgebug.psi0": 0.0,
+    "wedgebug.height": 0.3,
+    "wedgebug.maxTime": 120.0,
+    "wedgebug.holdTime": 2.0,
+    "wedgebug.fenceXMin": -0.5,
+    "wedgebug.fenceXMax": 3.8,
+    "wedgebug.fenceYMin": -1.5,
+    "wedgebug.fenceYMax": 1.5,
+    "wedgebug.linkLoss": 1.0,
+    "wedgebug.upStop": 0.2,
+    "wedgebug.tsRanges": 1,
+    "wedgebug.x0": 3.0,
+    "wedgebug.y0": 0.0,
+    "wbnav.vCruise": 0.1,
+    "wbnav.vFollow": 0.1,
+    "wbnav.dSweep": 0.3,
+    "wedgebug.zMax": 0.45,
+    "wbsafety.enable": 1,
+    "wbsafety.freeze": 1
+  },
+  "dry_run": false,
+  "note": "{\"architecture\": \"Jerry onboard + optional onboard rule Safety\", \"native_safety_version\": 5, \"sensor_policy\": \"front_brake_and_packet_age_only\", \"safety\": \"on\", \"freeze\": true, \"fan_note\": \"\", \"dSweep\": 0.3, \"source_sha256\": {\"real/jerry_native_pair/firmware/src/wedgebug_app.c\": \"222000c711317a6f67cf21f6e0f836bbda76d4fa4c1c4963d78c85c0984518fe\", \"real/jerry_native_pair/firmware/src/pair_app.inc\": \"516f68411228054b511e69ba022b0d06979c31997eb4a4d4b0bec3aa1575881b\", \"real/jerry_native_pair/firmware/src/wedgebug.h\": \"3aa4c2553b867501b96d94fc59962aa10bd04d543247b4e5fed49181093fff51\", \"real/jerry_native_pair/firmware/src/front_safety.c\": \"ba48704e6d19489b6a8ff8e570ba0d5f27e178c95a31be03618e253bf4a988d0\", \"real/jerry_native_pair/firmware/src/Kbuild\": \"0892488262e8b5a27f5dcd661be9c6308e5f333dcc1506699a1abdd7305d659f\", \"real/jerry_native_pair/firmware/src/wedgebug.c\": \"836eeb8cc799ed4148416df718d00bad7ab3313838fa4fca68f3edb49acc4b84\", \"real/jerry_native_pair/firmware/src/front_safety.h\": \"9315654ac3adefaf52582167fe31721f306bffe33291909a6b07df0259852ce7\"}, \"no_added_host_flight_guards\": true, \"hardware_validated\": false}",
+  "arguments": {
+    "mission": "/home/kelvin/Projects/24774-crazyflie-sim/real/jerry_native_pair/one_box.json",
+    "uri": "radio://0/80/2M/E7E7E7E701",
+    "start": [
+      0.0,
+      0.0
+    ],
+    "psi0_deg": 0.0,
+    "target": [
+      [
+        3.0,
+        0.0
+      ]
+    ],
+    "height": 0.3,
+    "fence": [
+      -0.5,
+      3.8,
+      -1.5,
+      1.5
+    ],
+    "max_time": 120.0,
+    "hold_time": 2.0,
+    "nav": [
+      "vCruise=.1",
+      "vFollow=.1",
+      "dSweep=.3"
+    ],
+    "link_loss": 1.0,
+    "up_stop": 0.2,
+    "baseline": false,
+    "dry_run": false,
+    "dry_seconds": 5.0,
+    "yes": false,
+    "name": "native_freeze_on_r1",
+    "note": "{\"architecture\": \"Jerry onboard + optional onboard rule Safety\", \"native_safety_version\": 5, \"sensor_policy\": \"front_brake_and_packet_age_only\", \"safety\": \"on\", \"freeze\": true, \"fan_note\": \"\", \"dSweep\": 0.3, \"source_sha256\": {\"real/jerry_native_pair/firmware/src/wedgebug_app.c\": \"222000c711317a6f67cf21f6e0f836bbda76d4fa4c1c4963d78c85c0984518fe\", \"real/jerry_native_pair/firmware/src/pair_app.inc\": \"516f68411228054b511e69ba022b0d06979c31997eb4a4d4b0bec3aa1575881b\", \"real/jerry_native_pair/firmware/src/wedgebug.h\": \"3aa4c2553b867501b96d94fc59962aa10bd04d543247b4e5fed49181093fff51\", \"real/jerry_native_pair/firmware/src/front_safety.c\": \"ba48704e6d19489b6a8ff8e570ba0d5f27e178c95a31be03618e253bf4a988d0\", \"real/jerry_native_pair/firmware/src/Kbuild\": \"0892488262e8b5a27f5dcd661be9c6308e5f333dcc1506699a1abdd7305d659f\", \"real/jerry_native_pair/firmware/src/wedgebug.c\": \"836eeb8cc799ed4148416df718d00bad7ab3313838fa4fca68f3edb49acc4b84\", \"real/jerry_native_pair/firmware/src/front_safety.h\": \"9315654ac3adefaf52582167fe31721f306bffe33291909a6b07df0259852ce7\"}, \"no_added_host_flight_guards\": true, \"hardware_validated\": false}",
+    "out": "/home/kelvin/Projects/24774-crazyflie-sim/real/data"
+  },
+  "cflib_version": "0.1.34",
+  "events": [
+    {
+      "host_s": 4.736,
+      "event": "start"
+    },
+    {
+      "host_s": 4.786,
+      "event": "PREFLIGHT"
+    },
+    {
+      "host_s": 6.789,
+      "event": "TAKEOFF"
+    },
+    {
+      "host_s": 8.292,
+      "event": "SETTLE"
+    },
+    {
+      "host_s": 10.346,
+      "event": "NAVIGATE"
+    },
+    {
+      "host_s": 20.667,
+      "event": "LAND"
+    },
+    {
+      "host_s": 22.67,
+      "event": "IDLE"
+    }
+  ],
+  "status": "ended",
+  "repo_commit": "8398912266c57ebfe33f98c2b0bac4fed4107db1",
+  "firmware_reported": {
+    "revision0": "221188994",
+    "revision1": "7748",
+    "modified": "0"
+  },
+  "parameters": {
+    "wbnav": {
+      "yawRateMax": "3.1415927410125732",
+      "rangerFov": "0.4712388813495636",
+      "rangerRangeMax": "4.0",
+      "vCruise": "0.10000000149011612",
+      "vFollow": "0.10000000149011612",
+      "kStop": "2.0",
+      "kYaw": "4.0",
+      "yawTol": "0.1745329201221466",
+      "yawFreeRadius": "0.20000000298023224",
+      "dSweep": "0.30000001192092896",
+      "sweepHalf": "0.7853981852531433",
+      "sweepRate": "1.0471975803375244",
+      "edgeJump": "0.5",
+      "passMargin": "0.4000000059604645",
+      "tangentClearance": "0.5",
+      "passMax": "1.5",
+      "maxSweeps": "12",
+      "maxWinding": "7.853981971740723",
+      "dSide": "0.25",
+      "dDetect": "0.6000000238418579",
+      "dWall": "0.30000001192092896",
+      "dOpen": "0.6000000238418579",
+      "dClose": "0.2199999988079071",
+      "cornerMargin": "0.30000001192092896",
+      "vTurn": "0.05000000074505806",
+      "wpTol": "0.10000000149011612",
+      "leaveMargin": "0.10000000149011612",
+      "loopTol": "0.15000000596046448",
+      "loopMinTravel": "1.0",
+      "hysteresis": "0.15000000596046448",
+      "wallFitTravel": "0.10000000149011612",
+      "wallFitMax": "0.5235987901687622",
+      "wallFitGain": "0.5"
+    },
+    "wedgebug": {
+      "start": "0",
+      "nTargets": "1",
+      "x0": "3.0",
+      "y0": "0.0",
+      "x1": "0.0",
+      "y1": "0.0",
+      "x2": "0.0",
+      "y2": "0.0",
+      "x3": "0.0",
+      "y3": "0.0",
+      "x4": "0.0",
+      "y4": "0.0",
+      "x5": "0.0",
+      "y5": "0.0",
+      "x6": "0.0",
+      "y6": "0.0",
+      "x7": "0.0",
+      "y7": "0.0",
+      "startX": "0.0",
+      "startY": "0.0",
+      "psi0": "0.0",
+      "height": "0.30000001192092896",
+      "maxTime": "120.0",
+      "holdTime": "2.0",
+      "fenceXMin": "-0.5",
+      "fenceXMax": "3.799999952316284",
+      "fenceYMin": "-1.5",
+      "fenceYMax": "1.5",
+      "zMax": "0.44999998807907104",
+      "linkLoss": "1.0",
+      "upStop": "0.20000000298023224",
+      "latency": "0.10000000149011612",
+      "tsRanges": "1"
+    }
+  },
+  "result": {
+    "reason": 17,
+    "reason_text": "Safety could not continue; landed",
+    "reached": 0,
+    "unreachable": 0,
+    "hits": 0,
+    "sweeps": 0
+  },
+  "telemetry_counts": {
+    "wb_state": 1009,
+    "wb_cmd": 1009,
+    "estimate": 1009,
+    "status": 201,
+    "safety": 201
+  },
+  "telemetry_errors": [],
+  "end_time_utc": "2026-11-29T22:14:57.010768+00:00"
+}

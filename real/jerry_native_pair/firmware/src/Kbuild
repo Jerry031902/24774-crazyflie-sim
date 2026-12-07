@@ -1,0 +1,3 @@
+obj-y += wedgebug.o
+obj-y += wedgebug_app.o
+obj-y += front_safety.o

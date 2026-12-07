@@ -1,0 +1,18 @@
+start (0.0, 0.0) heading 0.0 deg, 1 target(s), height 0.30 m
+IDLE -> PREFLIGHT
+PREFLIGHT -> TAKEOFF
+TAKEOFF -> SETTLE
+SETTLE -> NAVIGATE
+hit obstacle at (1.35, 0.03), target 0
+sweep 1: round the right
+left wall at (1.57, -0.59)
+hit obstacle at (2.02, -0.44), target 0
+left wall at (2.57, -0.87)
+reached target 0 at (2.97, -0.09), t 62.4 s
+navigation done in 62.4 s: 1 reached, 0 unreachable
+NAVIGATE -> ARRIVE
+ARRIVE -> HOLD
+landing, reason 1
+HOLD -> LAND
+mission ended, reason 1
+LAND -> IDLE

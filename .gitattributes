@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Keep recorded evidence byte-identical so published SHA-256 values survive checkout.
+real/jerry_native_pair/evidence/** -text whitespace=cr-at-eol
