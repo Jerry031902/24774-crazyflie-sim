@@ -1,9 +1,13 @@
 # Native Safety v5
 
+> **Provenance, 2026-12-07.** The navigator copy was refreshed to Jerry revision
+> `dd855ee74ca6e093b54c3986e2536fa7b4466f95`. This combination with native Safety v5
+> has not flown. The November 29 hardware evidence was recorded with navigator
+> `0d2f13821e44772fd0aaf60954062a17d19f2cae`.
+
 Start with [the project and LLM handoff](../../docs/SAFETY_PROJECT_HANDOFF.md).
 
-This branch preserves Jerry's onboard navigator at revision
-`0d2f13821e44772fd0aaf60954062a17d19f2cae`. OFF/ON use the same task and
+OFF/ON use the same task and
 PID command interface, dSweep=0.3 m, cruise/follow=0.1 m/s, height=0.3 m.
 ON adds forward-distance braking and consumer-frame age protection. It is a
 rule filter, not CBF. Python configures and logs; it is not the flight control loop.

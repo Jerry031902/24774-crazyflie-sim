@@ -84,6 +84,10 @@ typedef struct {
   float yawTol;            // heading error above which the drone stops and turns [rad]
   float yawFreeRadius;     // within this of a target, slide onto it without turning [m]
   float dSweep;            // stop this far from an obstacle ahead and sweep [m]
+  float sweepSettle;       // hover this long, speed under vTurn throughout, before a sweep turns [s]
+  float sweepTurnRate;     // yaw rate limit turning to the start of a sweep [rad/s]
+  float sweepHold;         // while turning and scanning, fly back to where the sweep began at
+                           // sweepHold x the offset, at most vTurn [1/s]; 0 (default) = zero velocity
   float sweepHalf;         // sweep +/- this about the blocked heading [rad]
   float sweepRate;         // yaw rate while sweeping [rad/s]
   float edgeJump;          // a range jump this big marks the end of an outline [m]
@@ -171,6 +175,8 @@ typedef struct {
   // Sweep. The scan is sorted by angle in place once the sweep ends.
   int sweepStage;          // wedgebugSweepStage_t
   float sweepCenter;
+  float stillSince;        // stage STOP: time the speed dropped under vTurn [s]; NAN while faster
+  float sweepAnchor[2];    // where the sweep began turning: held while it turns and scans
   float scanAng[WEDGEBUG_MAX_SCAN];
   float scanRng[WEDGEBUG_MAX_SCAN];
   int scanCount;
@@ -185,6 +191,7 @@ typedef struct {
   float travel;
   float sinceTurn;
   bool wallSeen;
+  bool glimpse;            // squared up with nothing near: flying on ahead, not following
   float overshootLeft;
   float dFollowed;
 

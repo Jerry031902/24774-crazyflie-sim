@@ -156,10 +156,11 @@ static uint8_t tsRanges = 1;                 // 1: timestamped frames, as the si
 // may write parameters before appMain() starts.
 #define WB_DEG(d) ((d) * DEG_TO_RAD_F)
 #define NAV_DEFAULTS {                                                              \
-    .yawRateMax = WB_DEG(180.0f), .rangerFov = WB_DEG(27.0f), .rangerRangeMax = 4.0f, \
+    .yawRateMax = WB_DEG(180.0f), .rangerFov = WB_DEG(4.0f), .rangerRangeMax = 4.0f, \
     .vCruise = 0.5f, .vFollow = 0.3f, .kStop = 2.0f, .kYaw = 4.0f,                   \
     .yawTol = WB_DEG(10.0f), .yawFreeRadius = 0.2f, .dSweep = 1.0f,                  \
-    .sweepHalf = WB_DEG(45.0f), .sweepRate = WB_DEG(60.0f), .edgeJump = 0.5f,        \
+    .sweepSettle = 0.5f, .sweepTurnRate = WB_DEG(30.0f), .sweepHold = 0.0f,          \
+    .sweepHalf = WB_DEG(45.0f), .sweepRate = WB_DEG(30.0f), .edgeJump = 0.5f,        \
     .passMargin = 0.4f, .tangentClearance = 0.5f, .passMax = 1.5f, .maxSweeps = 12,  \
     .maxWinding = 2.5f * PI_F, .dSide = 0.25f, .dDetect = 0.6f, .dWall = 0.3f,       \
     .dOpen = 0.6f, .dClose = 0.22f, .cornerMargin = 0.3f, .vTurn = 0.05f,            \
@@ -835,6 +836,9 @@ PARAM_ADD(PARAM_FLOAT, kYaw, &navParams.kYaw)
 PARAM_ADD(PARAM_FLOAT, yawTol, &navParams.yawTol)
 PARAM_ADD(PARAM_FLOAT, yawFreeRadius, &navParams.yawFreeRadius)
 PARAM_ADD(PARAM_FLOAT, dSweep, &navParams.dSweep)
+PARAM_ADD(PARAM_FLOAT, sweepSettle, &navParams.sweepSettle)
+PARAM_ADD(PARAM_FLOAT, sweepTurnRate, &navParams.sweepTurnRate)
+PARAM_ADD(PARAM_FLOAT, sweepHold, &navParams.sweepHold)
 PARAM_ADD(PARAM_FLOAT, sweepHalf, &navParams.sweepHalf)
 PARAM_ADD(PARAM_FLOAT, sweepRate, &navParams.sweepRate)
 PARAM_ADD(PARAM_FLOAT, edgeJump, &navParams.edgeJump)

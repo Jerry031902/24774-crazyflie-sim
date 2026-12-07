@@ -39,7 +39,7 @@ snapshot.mkdir()
 for p in files:
     target=snapshot/p.relative_to(source);target.parent.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(p,target)
-result=dict(baseline='0d2f13821e44772fd0aaf60954062a17d19f2cae',
+result=dict(baseline='dd855ee74ca6e093b54c3986e2536fa7b4466f95',
     native_safety_version=int(re.search(r'pairVersion=(\d+)',(source/'src/wedgebug_app.c').read_text())[1]),
     binary=str(binary),binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
     firmware_base=str(base),firmware_base_commit=subprocess.check_output(

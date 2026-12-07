@@ -40,6 +40,10 @@ def summarize(path):
 
 
 def main():
+    if __package__:
+        from .analyze_campaign import campaign_source_hashes
+    else:
+        from analyze_campaign import campaign_source_hashes
     root=Path(__file__).resolve().parent
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--evidence',type=Path,default=root/'evidence/2026-11-29')
@@ -48,6 +52,10 @@ def main():
     off=args.evidence/'raw/20261129T201759Z_wedgebug_native_off_r1'
     on=args.evidence/'raw/20261129T211806Z_wedgebug_native_on_r1'
     summaries=[summarize(x) for x in (off,on)]
+    archived = campaign_source_hashes(args.evidence)
+    for run in summaries:
+        hashes = run['source_sha256_note']
+        run['source_matches_campaign_build'] = hashes == archived if archived is not None and hashes else None
     delta=100*(summaries[1]['navigation_seconds_host_events']/
                summaries[0]['navigation_seconds_host_events']-1)
     summary=dict(runs=summaries,time_change_percent=delta,

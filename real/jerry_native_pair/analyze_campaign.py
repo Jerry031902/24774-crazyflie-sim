@@ -47,7 +47,18 @@ def cohort(name, note):
     return 'clean_v5'
 
 
+def campaign_source_hashes(evidence):
+    """The launcher's firmware/src files, as recorded by the archived build."""
+    path = evidence / 'local_build_manifest.json'
+    if not path.is_file():
+        return None
+    hashes = json.loads(path.read_text())['source_sha256']
+    return {name: digest for name, digest in hashes.items()
+            if Path(name).parent == Path('real/jerry_native_pair/firmware/src')} or None
+
+
 def collect(root, evidence):
+    archived = campaign_source_hashes(evidence)
     rows=[]
     for p in sorted((evidence/'history_meta').glob('*.json')):
         name=p.stem;raw=evidence/'raw'/name
@@ -75,6 +86,8 @@ def collect(root, evidence):
             safety_brakes=max((int(r['wbsafety.brakes']) for r in safety),default=None),
             scan_requests=max((int(r['wbsafety.resumes']) for r in safety),default=None),
             fan_note=note.get('fan_note',''),profile_mismatches=mismatch,
+            source_matches_campaign_build=(note['source_sha256'] == archived
+                if archived is not None and note.get('source_sha256') else None),
             source_matches_current=(all((root/f).exists() and
                 hashlib.sha256((root/f).read_bytes()).hexdigest()==h
                 for f,h in note.get('source_sha256',{}).items())

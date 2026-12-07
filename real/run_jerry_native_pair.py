@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 RUNNER=ROOT/'real/wedgebug_mission.py'
-RUNNER_SHA='b0c6f63334efab4efe0a61efb026ce7d82e4375abc2cacf9dadd744199d74e21'
+RUNNER_SHA='deaeccf11cdfa21242c7e97084cc68e422cac66724da21febf6f80e6db2132bf'
 URI='radio://0/80/2M/E7E7E7E701'
 
 def native_params(original,enabled,freeze):

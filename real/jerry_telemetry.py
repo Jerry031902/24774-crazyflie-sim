@@ -24,6 +24,8 @@ def guarded_telemetry(parent,blocks,log_config):
                         try:
                             writer.writerow([timestamp,round(time.monotonic()-self.origin,4)]+[values[v] for v in variables])
                             self.latest.update(values);self.counts[name]+=1
+                            if name == "wb_state":
+                                self.last_state_s = time.monotonic()
                         except Exception as error:self.errors.append(f'{name}: {error}')
                 def error(_,message,name=name):
                     with self.lock:
