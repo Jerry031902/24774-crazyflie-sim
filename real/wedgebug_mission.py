@@ -71,6 +71,13 @@ LOG_BLOCKS = {
                       "stateEstimate.vy", "stateEstimate.yaw"]),
     "status": (100, ["pm.vbat", "supervisor.info", "stateEstimate.roll", "stateEstimate.pitch",
                      "range.zrange"]),
+    # Flow deck, every frame (its task runs at ~100 Hz; each value is that frame's count, not a running sum).
+    # deltaX/Y: raw counts; the EKF measures nx = -deltaY / 10, ny = -deltaX / 10 [pixels] and compares them
+    # with kalman_pred.predNX/NY (what its velocity, height and gyro predict). A frame reaches the EKF only if
+    # motion == 0xB0 (176) and |deltaX|, |deltaY| < 100 (else outlierCount += 1). squal: surface features;
+    # shutter: exposure (high on dark or plain floors). gyro.z [deg/s], range.zrange [mm]: what scales the flow.
+    "flow": (10, ["motion.motion", "motion.deltaX", "motion.deltaY", "motion.squal", "motion.shutter",
+                  "motion.outlierCount", "kalman_pred.predNX", "kalman_pred.predNY", "gyro.z", "range.zrange"]),
 }
 
 

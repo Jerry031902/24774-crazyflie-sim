@@ -85,6 +85,7 @@ Firmware built before `sweepSettle` and `sweepTurnRate` existed refuses these mi
 Each run writes `real/data/<UTC time>_wedgebug_<name>/` containing:
 - `meta.json`: the mission, every parameter, firmware revision, events and the tape-measured landing;
 - `wb_state.csv`, `wb_cmd.csv`, `estimate.csv`, `status.csv`;
+- `flow.csv` (runs from 2026-12-07 on): the Flow deck every frame, at 100 Hz: its raw counts `motion.deltaX/deltaY`, the `motion.motion` flag (a frame reaches the estimator only when it is 0xB0 = 176), `motion.outlierCount`, `motion.squal` and `motion.shutter` (floor texture and exposure), what the estimator predicted for the frame (`kalman_pred.predNX/predNY`, to compare with −deltaY/10 and −deltaX/10), `gyro.z` and `range.zrange`. For checking where the position estimate goes wrong;
 - `console.txt`: the drone's console.
 
 After a flight that lands, the runner asks where the drone really landed, since its own position is a drifting Flow-deck estimate. Tape-measure from the goal mark on the floor to the centre of the drone, then type how far past the goal (+) or short of it (−), and how far right (+) or left (−) as seen from the start, in cm or inches, e.g. `12 -3` (12 cm past, 3 cm left) or `6in -1.5in`. One number records the straight-line distance only, and Enter skips. It is saved in `meta.json` as `landing_measured`. `python real/record_landing.py real/data/<run> 12 -3` adds or corrects it later (`--distance 13` for a distance only, `--clear` to remove it); `--no-measure` stops the runner asking.
