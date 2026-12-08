@@ -71,6 +71,8 @@ BODY_RADIUS_M = default_params().radius  # 0.07 m, propellers included
 ISAAC_STRIDE = 20                        # Isaac rows are 1 ms; keep 50 Hz like the others
 GOAL_TOL_M = default_params().nav.wp_tol  # 0.10 m: the navigator counts the goal reached within this
 SOURCE_COLORS = {"drone": "#257de0", "isaac": "#f47230", "2d": "#00b894", "matlab": "#f2a600"}  # palette slots 1-4
+REFERENCE_SOURCES = ("2d", "matlab")  # deterministic sims, drawn on top as the expected path
+SOURCE_NAMES = {"drone": "Real drone", "isaac": "Isaac Sim", "2d": "2-D sim", "matlab": "MATLAB"}
 TEXT, TEXT2, GRID, OBSTACLE = "#191919", "#666666", "#e6e6e6", "#d9d9d9"
 STYLE = {"font.size": 9, "axes.edgecolor": GRID, "axes.labelcolor": TEXT2, "xtick.color": TEXT2,
          "ytick.color": TEXT2, "axes.titlecolor": TEXT, "axes.titlesize": 10, "axes.titleweight": "bold",
@@ -365,55 +367,104 @@ def plot(mission, runs, rows, out_png, out_detail):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib import patheffects
     from matplotlib.lines import Line2D
     from matplotlib.patches import Circle, Polygon, Rectangle
 
     groups = list(dict.fromkeys(r["group"] for r in runs))
     first = {g: next(r for r in runs if r["group"] == g) for g in groups}
     count = {g: sum(r["group"] == g for r in runs) for g in groups}
+    sources = [first[g]["source"] for g in groups]
+    def reference(g):  # a deterministic sim run: the path the navigator is expected to fly
+        return first[g]["source"] in REFERENCE_SOURCES
     def style(g):
-        return SOURCE_COLORS[first[g]["source"]], "--" if first[g]["dashed"] else "-"
+        color = SOURCE_COLORS[first[g]["source"]]
+        if reference(g):  # one style per sim, however many paths (e.g. one each way round an obstacle)
+            return color, "--"
+        return color, "--" if first[g]["dashed"] else "-"
+    def display(g):
+        """The source's plain name, or the full group label when the source has several groups here."""
+        source = first[g]["source"]
+        return SOURCE_NAMES[source] if reference(g) or sources.count(source) == 1 else g
+    def in_text(g):
+        name = display(g)
+        return name[0].lower() + name[1:] if name == SOURCE_NAMES["drone"] else name
     def runs_label(g):
-        return f"{g} ({count[g]} run{'s' if count[g] > 1 else ''})"
+        if reference(g):
+            return f"{display(g)}: expected path"
+        return f"{display(g)} ({count[g]} run{'s' if count[g] > 1 else ''})"
+    halo = [patheffects.withStroke(linewidth=5, foreground="#ffffff")]  # keeps the reference readable on top
     goal = np.asarray(mission.goal, dtype=float)
+    fx0, fx1, fy0, fy1 = mission.fence
+    xlim, ylim = (fx0 - 0.3, fx1 + 0.3), (fy0 - 0.3, fy1 + 0.3)
+
+    # Layout in inches. Both panels share their top and bottom edges, so the titles line up; the
+    # title block and the legend start at the left panel's edge.
+    plot_h = 4.6
+    left_w = plot_h * min(max((xlim[1] - xlim[0]) / (ylim[1] - ylim[0]), 0.9), 2.4)
+    right_w = plot_h                                        # the landing close-up is square
+    m_left, gap, m_right, m_top, m_bottom = 0.9, 1.05, 0.3, 1.3, 1.6
+    fig_w, fig_h = m_left + left_w + gap + right_w + m_right, m_top + plot_h + m_bottom
+
+    # Headline numbers, from the per-run rows
+    flown = [g for g in groups if not reference(g)]
+    def of(g, key):
+        return [row for row in rows if row["group"] == g and row.get(key)]
+    reached = ", ".join(f"{in_text(g)} {len(of(g, 'arrived'))} of {count[g]}" for g in flown)
+    collided = [f"{in_text(g)} {len(of(g, 'collided'))}" for g in flown if of(g, "collided")]
+    landing = []
+    for g in flown:
+        errors = [row["landing_error_m"] * 100 for row in rows
+                  if row["group"] == g and math.isfinite(row["landing_error_m"])]
+        if errors:
+            spread = f" ± {np.std(errors, ddof=1):.0f}" if len(errors) > 1 else ""
+            taped = f" ({len(errors)} taped)" if first[g]["source"] == "drone" else ""
+            landing.append(f"{in_text(g)} {np.mean(errors):.0f}{spread} cm{taped}")
+    names = list(dict.fromkeys(in_text(g) for g in groups))
+    title = (f"{mission.name.replace('_', ' ').capitalize()}: "
+             + (", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]))
+    summary = [f"Reached the goal: {reached}; " + ("collisions: " + ", ".join(collided) if collided
+                                                   else "no collisions") + "."]
+    if landing:
+        summary.append("Landed from the goal: " + ", ".join(landing) + ".")
 
     out_png.parent.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(STYLE):
-        fig = plt.figure(figsize=(15, 6.6))
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.8, 1], wspace=0.14)
-        ax, axl = fig.add_subplot(gs[0]), fig.add_subplot(gs[1])
+        fig = plt.figure(figsize=(fig_w, fig_h))
+        ax = fig.add_axes([m_left / fig_w, m_bottom / fig_h, left_w / fig_w, plot_h / fig_h])
+        axl = fig.add_axes([(m_left + left_w + gap) / fig_w, m_bottom / fig_h, right_w / fig_w, plot_h / fig_h])
+        fig.text(m_left / fig_w, 1 - 0.2 / fig_h, title, fontsize=13, fontweight="bold", color=TEXT,
+                 ha="left", va="top")
+        fig.text(m_left / fig_w, 1 - 0.55 / fig_h, "\n".join(summary), fontsize=9.5, color=TEXT2,
+                 ha="left", va="top", linespacing=1.5)
 
         # 1. Flight paths, each ending where it reached the goal circle (the navigator's DONE)
-        fx0, fx1, fy0, fy1 = mission.fence
         ax.add_patch(Rectangle((fx0, fy0), fx1 - fx0, fy1 - fy0, fill=False, ls="--", lw=1, ec=TEXT2))
-        ax.text(fx1 - 0.04, fy1 - 0.06, "fence", color=TEXT2, fontsize=8, ha="right", va="top")
+        ax.text(fx1 - 0.05, fy1 - 0.07, "fence", color=TEXT2, fontsize=8, ha="right", va="top")
         for poly in mission.environment().obstacles:
             ax.add_patch(Polygon(poly["vertices"], fc=OBSTACLE, ec=TEXT2, lw=0.8, zorder=1))
         ax.plot(*mission.start, "s", color=TEXT, ms=7, zorder=6)
         ax.text(mission.start[0], mission.start[1] - 0.12, "start", color=TEXT2, fontsize=8, ha="center", va="top")
         ax.add_patch(Circle(goal, GOAL_TOL_M, fill=False, ls=":", lw=1.2, ec=TEXT, zorder=6))
         ax.plot(*goal, "*", color=TEXT, ms=12, zorder=7)
-        ax.text(goal[0] + GOAL_TOL_M + 0.05, goal[1], "goal", color=TEXT2, fontsize=8, ha="left",
+        ax.text(goal[0] + GOAL_TOL_M + 0.06, goal[1], "goal", color=TEXT2, fontsize=8, ha="left",
                 va="center")                                         # right of it: nothing flies there
         missed = False
         for r in runs:
             color, ls = style(r["group"])
             i = first_index(r["mode"] == MODE_DONE)
             end = len(r["x"]) if i is None else i + 1
-            ax.plot(r["x"][:end], r["y"][:end], ls, color=color, lw=1.4, alpha=0.8, zorder=3)
+            if reference(r["group"]):
+                ax.plot(r["x"][:end], r["y"][:end], ls, color=color, lw=2.6, zorder=5, path_effects=halo)
+            else:
+                ax.plot(r["x"][:end], r["y"][:end], ls, color=color, lw=1.4, alpha=0.8, zorder=3)
             if i is None and end:                       # never reached the goal: where it stopped navigating
                 ax.plot(r["x"][end - 1], r["y"][end - 1], "s", mfc="none", mec=color, ms=8, mew=1.5, zorder=4)
                 missed = True
-        handles = [Line2D([], [], color=style(g)[0], ls=style(g)[1], lw=2, label=runs_label(g)) for g in groups]
-        handles.append(Line2D([], [], color=TEXT, marker="o", mfc="none", ms=10, ls="",
-                              label=f"goal circle: reached within {GOAL_TOL_M * 100:.0f} cm, path ends"))
-        if missed:
-            handles.append(Line2D([], [], color=TEXT2, marker="s", mfc="none", ls="", ms=8,
-                                  label="did not reach the goal"))
-        ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=min(4, len(handles)))
-        ax.set(aspect="equal", xlim=(fx0 - 0.3, fx1 + 0.3), ylim=(fy0 - 0.3, fy1 + 0.3),
-               xlabel="x [m] (mission frame)", ylabel="y [m]   (+ = left of the start heading)")
-        ax.set_title(f"{mission.name}: flight paths until the goal is reached (each navigator's own estimate)")
+        ax.set(xlim=xlim, ylim=ylim, xlabel="x [m], toward the goal",
+               ylabel="y [m]   (+ = left of the start heading)")
+        ax.set_aspect("equal", adjustable="datalim")    # keeps the panel box, so the two panels stay aligned
+        ax.set_title("Flight paths, each navigator's own position estimate")
 
         # 2. Where they landed, seen from the start: x = really landed, o = its own estimate said
         points, distance_only = [], 0
@@ -431,10 +482,11 @@ def plot(mission, runs, rows, out_png, out_detail):
             goal_ring = k == round(GOAL_TOL_M * 100)
             axl.add_patch(Circle((0, 0), k, fill=False, lw=1.2 if goal_ring else 0.8,
                                  ls=":" if goal_ring else "-", ec=TEXT if goal_ring else GRID, zorder=1))
-            axl.text(0, -k, f"{k} cm" + (" = goal reached" if goal_ring else ""), color=TEXT2, fontsize=7.5,
-                     ha="center", va="center", zorder=2,                   # short side: few landings there
-                     bbox=dict(fc="white", ec="none", pad=0.6))
+            if k < reach:                                   # the outermost ring meets the axes' edge
+                axl.text(0, -k, f"{k} cm", color=TEXT2, fontsize=7.5, ha="center", va="center", zorder=2,
+                         bbox=dict(fc="white", ec="none", pad=0.6))  # short side: few landings there
         axl.plot(0, 0, "*", color=TEXT, ms=12, zorder=6)
+        any_landing = False
         for r in arrived:
             color, _ = style(r["group"])
             est, true = (_landing_cm(r["landed"].get(k), goal) for k in ("est_xy", "xy"))
@@ -444,41 +496,43 @@ def plot(mission, runs, rows, out_png, out_detail):
                 axl.plot(*est, "o", mfc="white", mec=color, ms=7, mew=1.4, zorder=4)
             if true is not None:
                 axl.plot(*true, "x", color=color, ms=9, mew=2.2, zorder=5)
-        handles = []
-        for g in groups:
-            errors = [row["landing_error_m"] * 100 for row in rows
-                      if row["group"] == g and math.isfinite(row["landing_error_m"])]
-            if errors:
-                spread = f" ± {np.std(errors, ddof=1):.0f}" if len(errors) > 1 else ""
-                how = "taped" if first[g]["source"] == "drone" else "runs"
-                text = f"{g}: {np.mean(errors):.0f}{spread} cm from the goal ({len(errors)} {how})"
-            elif any(r["landed"].get("est_xy") is not None for r in arrived if r["group"] == g):
-                handles.append(Line2D([], [], color=style(g)[0], marker="o", mfc="white", mew=1.4, ms=7, ls="",
-                                      label=f"{g}: not measured, its own estimate only"))
-                continue
-            else:
-                continue
-            handles.append(Line2D([], [], color=style(g)[0], marker="x", mew=2.2, ms=9, ls="", label=text))
-        if handles:
-            handles += [Line2D([], [], color=TEXT2, marker="x", mew=2.2, ms=9, ls="",
-                               label="where it really landed (drone: tape, Isaac: truth)"),
-                        Line2D([], [], color=TEXT2, marker="o", mfc="white", ms=7, ls="-", lw=0.9,
-                               label="where its own estimate said, joined to it")]
-            axl.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=1)
-        else:
+            any_landing = any_landing or est is not None or true is not None
+        if not any_landing:
             axl.text(0, -reach * 0.6, "no landing positions in these runs", color=TEXT2, ha="center")
         if distance_only:
             axl.text(0.99, 0.01, f"{distance_only} run(s) taped as a distance only: in the mean, not drawn",
                      transform=axl.transAxes, color=TEXT2, fontsize=7.5, ha="right", va="bottom")
         ticks = np.arange(-reach, reach + 1, max(step, 10 if reach <= 40 else 20))
-        axl.set(aspect="equal", xlim=(-reach, reach), ylim=(-reach, reach), xticks=ticks, yticks=ticks,
+        axl.set(xlim=(-reach, reach), ylim=(-reach, reach), xticks=ticks, yticks=ticks,
                 xlabel="← left of the goal   |   right of it → [cm]", ylabel="past the goal [cm]   (− = short of it)")
+        axl.set_aspect("equal", adjustable="datalim")
         axl.grid(False)
         axl.annotate("flight\ndirection", xy=(-0.85 * reach, -0.45 * reach), xytext=(-0.85 * reach, -0.9 * reach),
                      color=TEXT2, fontsize=7.5, ha="center", va="bottom",
                      arrowprops=dict(arrowstyle="-|>", color=TEXT2, lw=1))
-        axl.set_title("Where they landed, seen from the start")
-        fig.savefig(out_png, dpi=130, bbox_inches="tight")
+        axl.set_title("Landing positions, seen from the start")
+
+        # One legend for both panels: colour = source, and one entry per sim however many paths it drew
+        handles, labels = [], set()
+        for g in groups:
+            label = runs_label(g)
+            if label not in labels:
+                labels.add(label)
+                handles.append(Line2D([], [], color=style(g)[0], ls=style(g)[1], lw=2.6 if reference(g) else 2,
+                                      label=label))
+        handles.append(Line2D([], [], color=TEXT, marker="o", mfc="none", ms=10, ls="",
+                              label=f"Goal circle ({GOAL_TOL_M * 100:.0f} cm): the paths end on reaching it"))
+        if missed:
+            handles.append(Line2D([], [], color=TEXT2, marker="s", mfc="none", ls="", ms=8,
+                                  label="Did not reach the goal: where it stopped"))
+        if any_landing:
+            handles += [Line2D([], [], color=TEXT2, marker="x", mew=2.2, ms=9, ls="",
+                               label="Where it landed (drone: tape, Isaac Sim: truth)"),
+                        Line2D([], [], color=TEXT2, marker="o", mfc="white", ms=7, ls="-", lw=0.9,
+                               label="Where its own estimate said it landed, joined to it")]
+        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(m_left / fig_w, (m_bottom - 0.68) / fig_h),
+                   ncol=4 if fig_w >= 15 else 3, handlelength=3.0, columnspacing=2.0, frameon=False)
+        fig.savefig(out_png, dpi=150, bbox_inches="tight", pad_inches=0.2)
         plt.close(fig)
 
         # Detail: navigator mode and front range against time from the start of navigation
@@ -492,8 +546,8 @@ def plot(mission, runs, rows, out_png, out_detail):
         ax_mode.set_title(f"{mission.name}: navigator mode, from the start of navigation")
         ax_front.set(xlabel="time from the start of navigation [s]", ylabel="front range [m]", ylim=(0, 4.1))
         ax_front.set_title("Front range (no return drawn at 4 m)")
-        ax_mode.legend(handles=[Line2D([], [], color=style(g)[0], ls=style(g)[1], lw=2, label=runs_label(g))
-                                for g in groups], loc="center right")
+        ax_mode.legend(handles=[Line2D([], [], color=style(g)[0], ls=style(g)[1], lw=2, label=label)
+                                for label, g in {runs_label(g): g for g in groups}.items()], loc="center right")
         fig.tight_layout()
         fig.savefig(out_detail, dpi=120, bbox_inches="tight")
         plt.close(fig)
