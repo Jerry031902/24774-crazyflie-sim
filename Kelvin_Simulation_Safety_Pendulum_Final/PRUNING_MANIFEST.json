@@ -1,0 +1,1664 @@
+{
+  "removed": [
+    {
+      "path": "matlab-trajectory-sim/export_dropout_comparison.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_native_pendulum_length.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_obstacle_drift.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_healthy_sensing.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_arena_grid.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_native_pendulum_popup.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_pendulum.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_active_braking.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/demo_native_pendulum_box.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/tests/test_pendulum.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/src/pendulum/run_pendulum_simulation.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/src/pendulum/plot_pendulum_run.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/src/analysis/cbf_research_campaign.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/src/analysis/safety_validation.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/src/analysis/cbf_rejection_audit.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/src/analysis/popup_validation.m",
+      "reason": "Legacy MATLAB entry point, old campaign/diagnostic or its now-unused implementation."
+    },
+    {
+      "path": "matlab-trajectory-sim/PENDULUM.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/CBF_RESEARCH.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/CBF_RESEARCH_PROGRESS.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/CBF_RESEARCH_RESULTS.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/CBF_RESEARCH_ROUND_C.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/CBF_RESEARCH_ROUND_D.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/CBF_RESEARCH_ROUND_E.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/NATIVE_PENDULUM_BOX_PROTOCOL.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/NATIVE_PENDULUM_LENGTH_PROTOCOL.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/NATIVE_PENDULUM_POPUP_PROTOCOL.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/OBSTACLE_DRIFT_EXPERIMENT.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "matlab-trajectory-sim/OBSTACLE_DRIFT_RESULTS.md",
+      "reason": "Documentation for removed historical campaigns."
+    },
+    {
+      "path": "sim/plot_mission.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/analyze_final_project.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/check_dropout_comparison.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/record_demo.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/wedgebug_counterexample.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/check_active_braking.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/wedgebug_popup_isaac.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/plot_cbf_research.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/encode_demo.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/record_mission.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/plot_ekf.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/replay_flight_health.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/analyze_unloaded_isaac.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/popup_experiment.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/wedgebug_popup_pid.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/check_experiment.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/plot_obstacle_drift.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/ranger_delivery_fault.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/plot_flight.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/check_display.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/plot_ranger.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/measure_active_braking.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/estimators/__init__.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/hardware_alignment/package_pendulum_alignment.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/hardware_alignment/package_unloaded_demo.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/navigation/__init__.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_recording.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_active_braking_report.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_altitude_pid.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_reason_aware_recovery.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/smoke_firmware_pid.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_final_project_analysis.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/smoke_firmware_ekf.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_health_interlock.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_delivery_fault.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_popup_experiment.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/test_active_braking.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/smoke_ranger.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/smoke_safety.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/tests/smoke_altitude_pid.py",
+      "reason": "Unused old Python entry point, smoke test, exploratory experiment or unreferenced helper."
+    },
+    {
+      "path": "sim/run_unloaded_recovery_ekf.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/run_validation_suite.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/run_wedgebug_popup_isaac.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/run_unloaded_scalar_ekf.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/run_active_braking.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/run_unloaded_cbf_ekf.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/run_single_obstacle.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/record_single_obstacle.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/run_dropout_comparison.sh",
+      "reason": "Superseded generic demonstration/diagnostic launcher."
+    },
+    {
+      "path": "sim/ACTIVE_BRAKING.md",
+      "reason": "Old exploratory protocol outside the retained final experiments."
+    },
+    {
+      "path": "sim/DROPOUT_EXPERIMENT.md",
+      "reason": "Old exploratory protocol outside the retained final experiments."
+    },
+    {
+      "path": "sim/CBF_ACTIVATION_ABLATION.md",
+      "reason": "Old exploratory protocol outside the retained final experiments."
+    },
+    {
+      "path": "sim/CBF_RECOVERY_REASON_PROTOCOL.md",
+      "reason": "Old exploratory protocol outside the retained final experiments."
+    },
+    {
+      "path": "sim/WEDGEBUG_COUNTEREXAMPLE_PROTOCOL.md",
+      "reason": "Old exploratory protocol outside the retained final experiments."
+    },
+    {
+      "path": "sim/WEDGEBUG_COUNTEREXAMPLE_RESULTS.md",
+      "reason": "Old exploratory protocol outside the retained final experiments."
+    },
+    {
+      "path": "sim/WEDGEBUG_SAFETY_COMPARISON_PLAN.md",
+      "reason": "Old exploratory protocol outside the retained final experiments."
+    },
+    {
+      "path": "real/run_wedgebug.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/README.md",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/wedgebug_host.c",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/analyze_jerry_run.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/wedgebug_range_replay.c",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/log_flight.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/replay_ranger_wedgebug.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/WEDGEBUG_FLIGHT.md",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/measure_zero_braking.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/session.example.json",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/cbf_shadow_check.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/jerry_low_speed.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/.gitignore",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/hover_test.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/TOMORROW_UNLOADED_CHECKLIST.md",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_zero_braking.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_wedgebug_range_replay.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_forward_flight.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_run_wedgebug.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_jerry_telemetry.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_check_ranger.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_cbf_shadow.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/tests/test_log_flight.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/jerry_native_pair.sh",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/analyze_hover_check.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/jerry_telemetry.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/check_ranger.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/FIELD_TEST_20261126.md",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/run_jerry_native_pair.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/check_connection.py",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/requirements.txt",
+      "reason": "Aircraft operation/logging tool; tested hardware code is submitted separately."
+    },
+    {
+      "path": "real/jerry_native_pair/README.txt",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/archive/v4/README.txt",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/archive/v4/pair_rule.h",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/archive/v4/native_app_harness.c",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/archive/v4/test_native_pair.py",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/archive/v4/pair_rule.c",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/check_firmware.py",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/tests/test_front_only.py",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/tests/front_only_harness.c",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/one_box.json",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/build_firmware.sh",
+      "reason": "Aircraft operation/configuration, not a simulation dependency."
+    },
+    {
+      "path": "real/jerry_native_pair/firmware/Makefile",
+      "reason": "Aircraft build/flash material, not needed by the host native adapter."
+    },
+    {
+      "path": "real/jerry_native_pair/firmware/app-config",
+      "reason": "Aircraft build/flash material, not needed by the host native adapter."
+    },
+    {
+      "path": "real/jerry_native_pair/firmware/Kbuild",
+      "reason": "Aircraft build/flash material, not needed by the host native adapter."
+    },
+    {
+      "path": "real/jerry_native_pair/firmware/src/Kbuild",
+      "reason": "Aircraft build recipe; native adapter compiles directly."
+    },
+    {
+      "path": "tools/build/build",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build/compile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build/check_elf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build/make",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build/test_python",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build/clean",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build/test",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build/make_app",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/debug/STM32F405.svd",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/versionTemplate.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/dfu-convert.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/size.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/usb-bootloader.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/targets.mk",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/check-for-submodules.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/oot.mk",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/dependency/deps.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/build-docs/build-docs",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/kbuild/Makefile.kbuild",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/verify/elf_sanity.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/usdlog/cfusdlog.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/usdlog/config.txt",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/usdlog/example.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/usdlog/config_kalman.txt",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/usdlog/plot_events.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/completion/make-completion.zsh",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/completion/make-completion.bash",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/python_binding/python_wheel",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/test/gcc.yml",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/test/rakefile_helper.rb",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/lighthouse/coverage.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/lighthouse/upload_config.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/README.md",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/calibscale.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/.gitignore",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/collect_data.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/plot_data_ramp_motors.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/system_id.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/loadcell.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/system_id/utils.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/eclipse/InterruptsInEclipse",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/param_est/config.txt",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/param_est/CF_functions.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/param_est/import_logdata.m",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/param_est/data_1901.csv",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/param_est/param_estimation.m",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/param_est/extract_signals.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/param_est/control_effectiveness_estimation.m",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/gen-dox/xml_to_markdown_logparam_doc.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/gen-dox/Doxyfile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/utils/verify_flash.sh",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/utils/cload-all.sh",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/utils/reboot.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/trace/enable_trace.cfg",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/trace/decodeItm.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/st_obj.mk",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/stm32f4x_stlink.cfg",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/stm32f4discovery.cfg",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/cmsis_dsp/Makefile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/cmsis_dsp/obj.mk",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/linker/sections_FLASH.ld",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/linker/FLASH.ld",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/linker/DEF_CLOAD.ld",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/linker/COMMON.ld",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/linker/DEF.ld",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/make/F405/linker/FLASH_CLOAD.ld",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/dependency/web/dependencies.html",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/dependency/deplib/graph.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "tools/dependency/deplib/visualize.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/Makefile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/mkmakefile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/Makefile.lib",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/gcc-goto.sh",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/Kbuild.include",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/headerdep.pl",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/checkincludes.pl",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/Makefile.host",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/Makefile.clean",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/Makefile.build",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/Makefile.extrawarn",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/Makefile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/confdata.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lkc_proto.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/symbol.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/qconf.cc",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/zconf.hash.c_shipped",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/streamline_config.pl",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/nconf.gui.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/mconf.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/images.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/qconf.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/menu.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/zconf.y",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/gconf.glade",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/.gitignore",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lkc.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/zconf.tab.c_shipped",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/check.sh",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/nconf.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/util.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/zconf.l",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/expr.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/kxgettext.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/zconf.gperf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/gconf.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/zconf.lex.c_shipped",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/expr.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/POTFILES.in",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/conf.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/merge_config.sh",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/list.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/nconf.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/basic/Makefile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/basic/bin2c.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/basic/.gitignore",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/basic/fixdep.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/inputbox.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/.gitignore",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/check-lxdialog.sh",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/util.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/yesno.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/BIG.FAT.WARNING",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/menubox.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/textbox.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/checklist.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "scripts/kconfig/lxdialog/dialog.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/testSupport/crtp_localization_serviceMocks.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/testSupport/cfassert_in_test.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/testSupport/dw1000Mocks.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/testSupport/freertosMocks.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/testSupport/dw1000Mocks.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/testSupport/freertosMocks.h",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/testSupport/crtp_localization_serviceMocks.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/platform/test_platform_stm32f4.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/platform/test_platform.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_math3d.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_cpx.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_axis3fSubSampler.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_pptraj.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_mem.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_supervisor_state_machine.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_kalman_supervisor.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/test_param_logic.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/outlierfilter/test_outlierFilterLighthouse.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/lighthouse/test_lighthouse_storage.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/lighthouse/test_lighthouse_core.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/lighthouse/test_lighthouse_deck_flasher.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/kalman_core/test_mm_absolute_height.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/kalman_core/test_mm_tdoa.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/modules/src/kalman_core/kalman_core_mm_test_helpers.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/core/test_deck_memory.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/api/test_deckctrl_gpio.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/backends/test_deck_backend_deckctrl.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_bootloader_uart_client_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_uart_rx_collector_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_lps_twr_tag.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_deck_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_uart_runtime_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_deck_memory_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_deck_controller_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_uart_link_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_uart_service_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/src/test_bccam_firmware_uart_client_host.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/deck/drivers/esp32/src/test_esp_slip.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/test_statsCnt.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/test_buf2buf.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/test_clock_correction.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/test_num.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/test_rateSupervisor.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/test_cf_math.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/test_eprintf.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/tdoa/test_tdoa_storage.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/tdoa/test_tdoaEngine.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/kve/test_kve_storage.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/kve/test_kve.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/lighthouse/test_pulse_processor.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/lighthouse/test_lighthouse_geometry.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/lighthouse/test_pulse_processor_v1.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test/utils/src/lighthouse/test_pulse_processor_v2.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_controller_pid.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_controller_mellinger.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_kalman_core.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_controller_brescianini.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_cf_assert.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_planner.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_pptraj.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_power_distribution.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_controller_lee.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/test_math3d.py",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/fixtures/kalman_core/README.md",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/fixtures/kalman_core/log05",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/fixtures/kalman_core/anchor_positions.yaml",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "test_python/fixtures/kalman_core/log05_no_pos_after_1s",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/bosch.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/loco_tdma.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/cf2_defconfig",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/loco_tdoa2.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/loco_tdoa3_all.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/flapper_defconfig",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/cf21bl_defconfig",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/tag_defconfig",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/wearable.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/bigquad.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/all.config",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/defconfig",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/bolt_defconfig",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/sysid.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/app_api.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "configs/loco_tdoa3.conf",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "bin/readme.txt",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "bin/vendor/readme.txt",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "bin/dep/readme.txt",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "generated/test/build/.gitkeep",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "generated/test/mocks/.gitkeep",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/Kconfig",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/Makefile",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/README.md",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/app-config",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/Kbuild",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/.gitignore",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/src/Kbuild",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": "app_api/src/app_main.c",
+      "reason": "Upstream aircraft development/support material not used by retained simulation builds."
+    },
+    {
+      "path": ".flake8",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": ".gitmodules",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "Kconfig",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "Makefile",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "Rakefile",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "RELEASE_CHECKLIST.md",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "bq_config",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "build_targets.json",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "flake.lock",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "flake.nix",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "module.json",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "pixi.lock",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "pixi.toml",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "SOURCE_GITATTRIBUTES.txt",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "SOURCE_GITIGNORE.txt",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "SOURCE_README.md",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "REMOTE_UPLOAD_AUDIT.csv",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "CONTENT_REVIEW.json",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "SUBMISSION_PROVENANCE.json",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "PACKAGING_VALIDATION.json",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "SIMULATION_SCOPE.md",
+      "reason": "Superseded packaging metadata or full aircraft build context; final simulation README replaces it."
+    },
+    {
+      "path": "apps/wedgebug/README.md",
+      "reason": "Aircraft deployment instructions; C navigation dependencies are retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/CALIBRATION_REUSE.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/FINAL_DESIGN_PROTOCOL.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/TEST_MATLAB.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/DESIGN_TABLE.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/PAYLOAD_LENGTH_SAFETY_PROTOCOL.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/PACKAGE_MANIFEST.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/AUDIT.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/ALL_RESULTS.csv",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/SUMMARY.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/DECLARED_PLAN.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/REPORT_EN.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/ISAAC_TRANSFER_UPDATE_EN.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_final_20261207/TEST_RESULTS.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_isaac_review_20261207/AUDITED_RESULTS.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/payload_length_isaac_review_20261207/REPORT_EN.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/hardware_alignment_20261206/STATUS.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/hardware_alignment_20261206/source_audit.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_pair_20261129/analyze.py",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_pair_20261129/manifest.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_pair_20261129/\u8aaa\u660e.txt",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_pair_20261129/analysis.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_fan_20261129/analyze.py",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_fan_20261129/manifest.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_fan_20261129/\u8aaa\u660e.txt",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_fan_20261129/analysis.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_alignment_20261206/REVIEW_EN.txt",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_alignment_20261206/summary.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_alignment_20261206/PACKAGE_MANIFEST.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_boundary_20261206/PACKAGE_MANIFEST.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_boundary_20261206/ALL_RESULTS.csv",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_boundary_20261206/TRANSFER_TO_ISAAC_EN.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_boundary_20261206/SEARCH_INDEX.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_boundary_20261206/REVIEW_EN.md",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_pendulum_boundary_20261206/test_results.json",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "output/native_safety_audit_20261129/analyze.py",
+      "reason": "Historical output/report; only runtime calibration/protocol inputs retained."
+    },
+    {
+      "path": "matlab-trajectory-sim/src/analysis/noise_study.m",
+      "reason": "Unused legacy/noise campaign analyzer or old recording repair utility."
+    },
+    {
+      "path": "sim/hardware_alignment/analyze_pendulum_box.py",
+      "reason": "Unused legacy/noise campaign analyzer or old recording repair utility."
+    },
+    {
+      "path": "sim/hardware_alignment/analyze_pendulum_popup.py",
+      "reason": "Unused legacy/noise campaign analyzer or old recording repair utility."
+    },
+    {
+      "path": "sim/hardware_alignment/analyze_pendulum_length.py",
+      "reason": "Unused legacy/noise campaign analyzer or old recording repair utility."
+    },
+    {
+      "path": "sim/hardware_alignment/loaded_isaac/repair_capture.py",
+      "reason": "Unused legacy/noise campaign analyzer or old recording repair utility."
+    }
+  ],
+  "matlab_files_retained": 87,
+  "python_files_retained": 76,
+  "original_source_modified": false,
+  "github_upload": false
+}

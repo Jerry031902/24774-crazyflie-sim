@@ -1,0 +1,506 @@
+{
+  "records": [
+    {
+      "run": "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2",
+      "split": "calibration",
+      "speed_command_m_s": 0.1,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": true,
+      "previous_analyzer_usable_for_model": true,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.09846839620079723,
+        "first_below_3cm_s": 0.379,
+        "confirmed_below_3cm_s": 0.679,
+        "max_forward_before_stop_confirmation_m": 0.02884274037527164,
+        "max_forward_travel_m": 0.08593814021889287,
+        "final_forward_travel_m": 0.08593814021889287,
+        "max_reverse_speed_m_s": 0.010828969298110905,
+        "final_horizontal_speed_m_s": 0.018174499376717928,
+        "final_continuous_stop_s": 2.6,
+        "max_altitude_error_m": 0.021938902139663707,
+        "maximum_sample_gap_s": 0.02100000000000013,
+        "final_integrated_forward_velocity_m": 0.049910984604936044,
+        "final_position_minus_velocity_integral_m": 0.03602715561395683,
+        "max_abs_position_minus_velocity_integral_m": 0.03602715561395683,
+        "observation_seconds": 3.999
+      },
+      "native_event_ms": {
+        "navMs": 209233,
+        "brakeMs": 212233
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1",
+      "split": "calibration",
+      "speed_command_m_s": 0.1,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": true,
+      "previous_analyzer_usable_for_model": true,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.1141173246686472,
+        "first_below_3cm_s": 0.378,
+        "confirmed_below_3cm_s": 0.718,
+        "max_forward_before_stop_confirmation_m": 0.039830324194998774,
+        "max_forward_travel_m": 0.10364241559042278,
+        "final_forward_travel_m": 0.1022017594614097,
+        "max_reverse_speed_m_s": 0.01046675264796184,
+        "final_horizontal_speed_m_s": 0.005351109364641818,
+        "final_continuous_stop_s": 2.8200000000000003,
+        "max_altitude_error_m": 0.027233761548995983,
+        "maximum_sample_gap_s": 0.020000000000000018,
+        "final_integrated_forward_velocity_m": 0.05340930971628803,
+        "final_position_minus_velocity_integral_m": 0.048792449745121674,
+        "max_abs_position_minus_velocity_integral_m": 0.049757471853291074,
+        "observation_seconds": 3.998
+      },
+      "native_event_ms": {
+        "navMs": 259493,
+        "brakeMs": 262493
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3",
+      "split": "validation",
+      "speed_command_m_s": 0.1,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": true,
+      "previous_analyzer_usable_for_model": true,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.10627111574680742,
+        "first_below_3cm_s": 0.503,
+        "confirmed_below_3cm_s": 0.803,
+        "max_forward_before_stop_confirmation_m": 0.05706672616042383,
+        "max_forward_travel_m": 0.11591144281603416,
+        "final_forward_travel_m": 0.11186739320354586,
+        "max_reverse_speed_m_s": 0.00891352898568983,
+        "final_horizontal_speed_m_s": 0.011538557693332877,
+        "final_continuous_stop_s": 3.48,
+        "max_altitude_error_m": 0.026030135154724132,
+        "maximum_sample_gap_s": 0.020000000000000018,
+        "final_integrated_forward_velocity_m": 0.0546967108192836,
+        "final_position_minus_velocity_integral_m": 0.057170682384262254,
+        "max_abs_position_minus_velocity_integral_m": 0.06034947371003008,
+        "observation_seconds": 3.983
+      },
+      "native_event_ms": {
+        "navMs": 335793,
+        "brakeMs": 338793
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1",
+      "split": "calibration",
+      "speed_command_m_s": 0.3,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": true,
+      "previous_analyzer_usable_for_model": true,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.31166344785421757,
+        "first_below_3cm_s": 0.481,
+        "confirmed_below_3cm_s": 0.781,
+        "max_forward_before_stop_confirmation_m": 0.11222684803946344,
+        "max_forward_travel_m": 0.221907511056384,
+        "final_forward_travel_m": 0.221907511056384,
+        "max_reverse_speed_m_s": 0.020168082633928462,
+        "final_horizontal_speed_m_s": 0.017206459010347747,
+        "final_continuous_stop_s": 2.5999999999999996,
+        "max_altitude_error_m": 0.027899038791656505,
+        "maximum_sample_gap_s": 0.020000000000000018,
+        "final_integrated_forward_velocity_m": 0.12365803476051887,
+        "final_position_minus_velocity_integral_m": 0.09824947629586514,
+        "max_abs_position_minus_velocity_integral_m": 0.09825736442532362,
+        "observation_seconds": 3.981
+      },
+      "native_event_ms": {
+        "navMs": 534013,
+        "brakeMs": 537013
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2",
+      "split": "calibration",
+      "speed_command_m_s": 0.3,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": true,
+      "previous_analyzer_usable_for_model": true,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.3062758715783664,
+        "first_below_3cm_s": 0.56,
+        "confirmed_below_3cm_s": 0.86,
+        "max_forward_before_stop_confirmation_m": 0.12646963036805248,
+        "max_forward_travel_m": 0.22214055480525222,
+        "final_forward_travel_m": 0.21025782590734893,
+        "max_reverse_speed_m_s": 0.017776440887442457,
+        "final_horizontal_speed_m_s": 0.009132423909511784,
+        "final_continuous_stop_s": 0.7400000000000002,
+        "max_altitude_error_m": 0.0256724774837494,
+        "maximum_sample_gap_s": 0.02100000000000013,
+        "final_integrated_forward_velocity_m": 0.1269737852312823,
+        "final_position_minus_velocity_integral_m": 0.08328404067606662,
+        "max_abs_position_minus_velocity_integral_m": 0.09053758295259315,
+        "observation_seconds": 4.0
+      },
+      "native_event_ms": {
+        "navMs": 583373,
+        "brakeMs": 586373
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3",
+      "split": "validation",
+      "speed_command_m_s": 0.3,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": true,
+      "previous_analyzer_usable_for_model": true,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.3007336825717525,
+        "first_below_3cm_s": 0.479,
+        "confirmed_below_3cm_s": 0.779,
+        "max_forward_before_stop_confirmation_m": 0.10019020212741497,
+        "max_forward_travel_m": 0.2055402888084856,
+        "final_forward_travel_m": 0.20116059854639615,
+        "max_reverse_speed_m_s": 0.0182458581786652,
+        "final_horizontal_speed_m_s": 0.014629622514416291,
+        "final_continuous_stop_s": 2.62,
+        "max_altitude_error_m": 0.027803581953048717,
+        "maximum_sample_gap_s": 0.02100000000000035,
+        "final_integrated_forward_velocity_m": 0.11733022555855749,
+        "final_position_minus_velocity_integral_m": 0.08383037298783866,
+        "max_abs_position_minus_velocity_integral_m": 0.08823493830903807,
+        "observation_seconds": 3.999
+      },
+      "native_event_ms": {
+        "navMs": 619493,
+        "brakeMs": 622493
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1",
+      "split": "calibration",
+      "speed_command_m_s": 0.5,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": false,
+      "previous_analyzer_usable_for_model": false,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.5058194878319017,
+        "first_below_3cm_s": 0.581,
+        "confirmed_below_3cm_s": 3.081,
+        "max_forward_before_stop_confirmation_m": 0.320702346016121,
+        "max_forward_travel_m": 0.3578058430429094,
+        "final_forward_travel_m": 0.3578058430429094,
+        "max_reverse_speed_m_s": 0.04967776078445124,
+        "final_horizontal_speed_m_s": 0.04063200815945911,
+        "final_continuous_stop_s": 0.0,
+        "max_altitude_error_m": 0.031164330244064342,
+        "maximum_sample_gap_s": 0.020000000000000018,
+        "final_integrated_forward_velocity_m": 0.2077008169655104,
+        "final_position_minus_velocity_integral_m": 0.150105026077399,
+        "max_abs_position_minus_velocity_integral_m": 0.150105026077399,
+        "observation_seconds": 3.981
+      },
+      "native_event_ms": {
+        "navMs": 695813,
+        "brakeMs": 698813
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2",
+      "split": "calibration",
+      "speed_command_m_s": 0.5,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": false,
+      "previous_analyzer_usable_for_model": false,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.5113350358298745,
+        "first_below_3cm_s": 0.78,
+        "confirmed_below_3cm_s": 3.32,
+        "max_forward_before_stop_confirmation_m": 0.3220786178786567,
+        "max_forward_travel_m": 0.32760679423252487,
+        "final_forward_travel_m": 0.3166422991633859,
+        "max_reverse_speed_m_s": 0.08841773189859208,
+        "final_horizontal_speed_m_s": 0.005717778254792688,
+        "final_continuous_stop_s": 0.1200000000000001,
+        "max_altitude_error_m": 0.02896372675895692,
+        "maximum_sample_gap_s": 0.02100000000000035,
+        "final_integrated_forward_velocity_m": 0.1943169422067043,
+        "final_position_minus_velocity_integral_m": 0.12232535695668156,
+        "max_abs_position_minus_velocity_integral_m": 0.12794704153042202,
+        "observation_seconds": 4.0
+      },
+      "native_event_ms": {
+        "navMs": 738173,
+        "brakeMs": 741173
+      },
+      "actual_cruise_seconds": 3.0
+    },
+    {
+      "run": "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3",
+      "split": "validation",
+      "speed_command_m_s": 0.5,
+      "recording_quality": {
+        "observation_complete": true,
+        "zero_reference_verified": true,
+        "native_observation_end": true,
+        "maximum_gap_below_dwell": true
+      },
+      "eligible_for_identification": true,
+      "final_settling_pass": true,
+      "previous_analyzer_usable_for_model": true,
+      "metrics": {
+        "initial_forward_speed_m_s": 0.5198813894673172,
+        "first_below_3cm_s": 0.53,
+        "confirmed_below_3cm_s": 2.13,
+        "max_forward_before_stop_confirmation_m": 0.30227798657029115,
+        "max_forward_travel_m": 0.3457100680343593,
+        "final_forward_travel_m": 0.34071397576775536,
+        "max_reverse_speed_m_s": 0.039362021157270395,
+        "final_horizontal_speed_m_s": 0.014873379669765803,
+        "final_continuous_stop_s": 0.8800000000000003,
+        "max_altitude_error_m": 0.02359740138053895,
+        "maximum_sample_gap_s": 0.02100000000000002,
+        "final_integrated_forward_velocity_m": 0.20359414059334696,
+        "final_position_minus_velocity_integral_m": 0.1371198351744084,
+        "max_abs_position_minus_velocity_integral_m": 0.1410323507864213,
+        "observation_seconds": 3.99
+      },
+      "native_event_ms": {
+        "navMs": 784393,
+        "brakeMs": 787393
+      },
+      "actual_cruise_seconds": 3.0
+    }
+  ],
+  "distance_models": {
+    "max_forward_travel_m": {
+      "gain_s": 0.6160582622574688,
+      "offset_m": 0.030127166260367693
+    },
+    "max_forward_before_stop_confirmation_m": {
+      "gain_s": 0.5581651764305677,
+      "offset_m": 0.0
+    }
+  },
+  "early_decay_model": {
+    "delay_s": 0.115,
+    "tau_s": 0.20500000000000002,
+    "normalized_training_mse": 0.002514503499172921,
+    "search": {
+      "delay_s": [
+        0.0,
+        0.2
+      ],
+      "delay_step_s": 0.005,
+      "tau_s": [
+        0.05,
+        1.5
+      ],
+      "tau_step_s": 0.005
+    },
+    "scope": "Early EKF-estimated closed-loop decay; delay includes controller/estimator/log effects, not identified motor lag or a full plant model"
+  },
+  "heldout_validation": [
+    {
+      "run": "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3",
+      "speed_command_m_s": 0.1,
+      "measured_initial_speed_m_s": 0.10627111574680742,
+      "outside_calibration_speed_range": false,
+      "initial_decay_rmse_m_s": 0.022975389549865586,
+      "full_4s_velocity_rmse_m_s": 0.011814053922503924,
+      "max_forward_travel_m": {
+        "predicted_m": 0.0955963651555082,
+        "measured_m": 0.11591144281603416,
+        "error_pred_minus_measured_m": -0.020315077660525954
+      },
+      "max_forward_before_stop_confirmation_m": {
+        "predicted_m": 0.05931683607029005,
+        "measured_m": 0.05706672616042383,
+        "error_pred_minus_measured_m": 0.0022501099098662172
+      }
+    },
+    {
+      "run": "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3",
+      "speed_command_m_s": 0.3,
+      "measured_initial_speed_m_s": 0.3007336825717525,
+      "outside_calibration_speed_range": false,
+      "initial_decay_rmse_m_s": 0.011268182989855244,
+      "full_4s_velocity_rmse_m_s": 0.019650222025168487,
+      "max_forward_travel_m": {
+        "predicted_m": 0.21539663614781077,
+        "measured_m": 0.2055402888084856,
+        "error_pred_minus_measured_m": 0.009856347339325167
+      },
+      "max_forward_before_stop_confirmation_m": {
+        "predicted_m": 0.1678590689912766,
+        "measured_m": 0.10019020212741497,
+        "error_pred_minus_measured_m": 0.06766886686386162
+      }
+    },
+    {
+      "run": "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3",
+      "speed_command_m_s": 0.5,
+      "measured_initial_speed_m_s": 0.5198813894673172,
+      "outside_calibration_speed_range": true,
+      "initial_decay_rmse_m_s": 0.02575992006495118,
+      "full_4s_velocity_rmse_m_s": 0.030765102220138254,
+      "max_forward_travel_m": {
+        "predicted_m": 0.3504043916356015,
+        "measured_m": 0.3457100680343593,
+        "error_pred_minus_measured_m": 0.004694323601242223
+      },
+      "max_forward_before_stop_confirmation_m": {
+        "predicted_m": 0.2901796874749938,
+        "measured_m": 0.30227798657029115,
+        "error_pred_minus_measured_m": -0.01209829909529736
+      }
+    }
+  ],
+  "calibration_runs": [
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2"
+  ],
+  "validation_runs": [
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3"
+  ],
+  "raw_sha256": {
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2/wb_state.csv": "e6592309b4ce7f27d1f78665fa4887920e8d1f6bbc7365a16ad920238c9e61bc",
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2/meta.json": "6f0015034c67bf2097d14042ce8264c3637ae750781b02b6367d65bc1f24e966",
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2/console.txt": "0a78f4029398983433434d91b0927c56ea18ae7c9ff2c6f943e490e6a755a6f0",
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2/experiment.csv": "7730df64d5c3707d1873ab0c0a4076bb50bd07716fb962df4c1bc21b4789d045",
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2/estimate.csv": "808e4c527133bfb8c5bd294f3990b6588d2b8d4242fd56a7458f6fdc90b93322",
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2/wb_cmd.csv": "7ebc7239c3f5365e00e3d167c763fb9061f1e3443984d67dd334acc8553d988a",
+    "20261203T205048Z_wedgebug_brake_calibration_empty_time_v010_calibration_r2/status.csv": "140b35a160633137f00e7af99025a46ca05e49e4d69e8487fff540f17e83faaa",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1/wb_state.csv": "6695b3c6cbdec023f38af7f4e12965d175aa26dfb27e613bcf8961e4487e31fb",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1/meta.json": "9b409d5537f8574630a8437584e0f30cc144adc2326ba356e9afe186ba23966c",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1/console.txt": "e74ca959dbb19125f5b71c4000428fe6df523c01bfbfcdcf2cf652cbe276a07b",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1/experiment.csv": "719ec0f9e0c978dbb6b7d6652727a94ccda233513f8628e0dbd1be8dd28dabff",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1/estimate.csv": "52cef92a7e7a17ece0458150fc484071c0311bb2d0e0df5f4c970a4a4a5425d3",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1/wb_cmd.csv": "1a9e5c4d8cfb7b9256a2c55ddda16223195ae45ed7be378ba36f0ae65f0cbf6a",
+    "20261203T205139Z_wedgebug_brake_calibration_empty_time_v010_calibration_r1/status.csv": "dccbe3b5902542edac84e50d5cd86b49167b0a3049e3e7a13924796c9b118989",
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3/wb_state.csv": "c1ca53be9c5399a6f9c37f7e22b42aff01837de02b549db43bbe882756836f8f",
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3/meta.json": "26f6d6d4296502a56e79e7b957d79dc16ee1a51e19e6dac098e3bda687a404e6",
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3/console.txt": "78b48370c8649ab47fef8ee7140ceadd4d9d862ae249ee520ffc05ebdb90134d",
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3/experiment.csv": "aca158204abb718ab3dd904514af7a6c9e4d119ab96b3c4c3d41a63f680014a8",
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3/estimate.csv": "bfde0412386015d857021ba2fcf54b6ca13c3fe1176fde752cea4219e407018c",
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3/wb_cmd.csv": "9d1cc0f765978f6b39b1b762430858d905d07bfab686cb0444e0d65c657069b4",
+    "20261203T205255Z_wedgebug_brake_calibration_empty_time_v010_validation_r3/status.csv": "cc899e6184f450ba520d2fbb45a885354d2e2fc8015d1f61b88e4a6588979acd",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1/wb_state.csv": "72ee51671a6b3058c2aa4e598c6effc98008202ed9f9e4e8f42a676cc9209409",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1/meta.json": "9b0fc7b0ca45adf89bf9bdf97e51b5b0a35dd5c9a10082b59fc606cd2c141bcb",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1/console.txt": "60a2f10672ea3c4960b25d808c4e3aaf5e66c180a0ab351d462ebc0c0d0a4ee4",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1/experiment.csv": "a546a9623797bb477345da5e0b8fc62eadbe9df21719e00a2914755352b659ee",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1/estimate.csv": "bf89627e6223d5ad999c74d46756673d4762eb56d99a266be130c7c14729d6a6",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1/wb_cmd.csv": "92b9f5f3d101879e70a2d299089cf48a3801d19586131c83f45802801c4fa93c",
+    "20261203T205612Z_wedgebug_brake_calibration_empty_time_v030_calibration_r1/status.csv": "f5cb0d73a13da8e6f032b81db9406841be76d99cc7a4979ce974b2b95c9d366b",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2/wb_state.csv": "8cf5f7c92b32af0a09600f2256bd13ac3415c26ea2644a0bc9fa15236fd01773",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2/meta.json": "18eb54d0fc39a9d46cb608e6d9aa99f23d5ce8a4687a8c27fdfab93573506273",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2/console.txt": "1d32d33fdc4fb7c786c9af75ea1f8cb31a9ed8b41bb50fb6e5e3cffba1165625",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2/experiment.csv": "afe30f3e0412ba916180b431d9348121c532988727073b58d34f319ed1bc3c91",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2/estimate.csv": "4b3fbed14c0ffc47a8efd7413db2cd396ec53441bc5097d2e7d6e23ae5e96a28",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2/wb_cmd.csv": "5a22e1a7c16b3d45bfff06ce171cbd70230a00c2b21c59ae172c75e16dff5805",
+    "20261203T205701Z_wedgebug_brake_calibration_empty_time_v030_calibration_r2/status.csv": "7277d6d5ff7d11d4c436a84b1861c46d0eb0c8b70126329cfb68a2f7ea6f73ee",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3/wb_state.csv": "f49e0b78e30d8343d991b3e7694fcd51d56a367f68b92272273342a2a7a23600",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3/meta.json": "a349d41b1591a1415822637f7a846d65a920258f81fce6b162add4ad1b49ab6d",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3/console.txt": "b37f892e36950e4933b539d089871f1a36807bd18b959b866896c55070474f7e",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3/experiment.csv": "cb63e5ddbc97a24e04781726cfbf030b1531c22bf215c8b662e96a56f7eca779",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3/estimate.csv": "b22b51adf2ab040bf87004fa2907c3b1e71b7018dd81359944653ba942794b4a",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3/wb_cmd.csv": "7784929286d2862c95ec5d1b2b996528b3b743d1f9fb44c8e4a6fa45e3ee217e",
+    "20261203T205738Z_wedgebug_brake_calibration_empty_time_v030_validation_r3/status.csv": "d2894d359a0dba352bbb8bd13f4ada2a4a9affb1626a2f5a437eed0dbff816fb",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1/wb_state.csv": "43c0074286464a6a202f05389a2d97c6e65f05d7e592519dd9be5cd9be2a6f80",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1/meta.json": "f9aec81648548fcec9bb76fd8699775a3372f8a1cad68bc3b7bd4c4c73ce43be",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1/console.txt": "9e3b13c1911fe1b77e84b566714bd8b929188d9edd1fa19235dd404194337886",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1/experiment.csv": "748e4a0f95636d58e506f6d2681772173bd863fd2a9426927518a518b73fc544",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1/estimate.csv": "b5ce96b5fe4fdda59033c4df7f17d01688b9662408bb7f56c4e6ba6c6e82a7d1",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1/wb_cmd.csv": "6e5e80aef9fb31bcaf5bb6d765636d9e10545f7538e99bd50be2177d99768372",
+    "20261203T205854Z_wedgebug_brake_calibration_empty_time_v050_calibration_r1/status.csv": "4a99df9873b3a9fc78fe7064b0ae0dba65402c43319452382372fab94d2c097b",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2/wb_state.csv": "fdba8a0f0a044f08830b77921888e2dc87455892ed3ab9f6f5e041da23c8d404",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2/meta.json": "28775563ca5ca85484307911a19d54e2349f1654f255339bd8f060d2497289b9",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2/console.txt": "ba0ee7cff0acb99c249f793a8332795fab9f67b417507b7a3d64dd402f2e059c",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2/experiment.csv": "eea7e8f15d86a31333b5124438ca9308fdfe63307624881c1345a165f5999828",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2/estimate.csv": "eff9817b12dfa089ae7ec4dae15e57c3772af99d612306c1b60c557fd6251878",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2/wb_cmd.csv": "25230bfbec6c86f41293caf0824112398ddab174edc7be0988e21e1096224c49",
+    "20261203T205937Z_wedgebug_brake_calibration_empty_time_v050_calibration_r2/status.csv": "474f434a290e76df7e24fbfc05763404ae67d5a5106fab53bffdb8808c4048b2",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3/wb_state.csv": "d360acafe80ea205022f14a80d01166c107c5d8f63efab279eab51c5ca7a6731",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3/meta.json": "e6fcf5b69f163c37ab7ce09eea7fe83a4302e631e8c5de44c92674bfa615260a",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3/console.txt": "883c425a6610b8c749f297d848ff14fa25daba892b9427d8a1269d54f7cb7826",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3/experiment.csv": "3dbe290d1224379690577a9af02e7d923cdbc43c6621ae2f665edad70ac5583c",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3/estimate.csv": "861779dd6aaa0cbbaa4c66ddd6f7be2b3c034a96612a679f152a42d2467b317e",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3/wb_cmd.csv": "4bb35ed9cd4bf7aef3a08624cce6d9713417c4dc9a8c976239ce5f0b0644ee1f",
+    "20261203T210023Z_wedgebug_brake_calibration_empty_time_v050_validation_r3/status.csv": "0d63ffcd1abc31801500ceab286edfad7f9381d3472c736a0a82dbf7c8353f08"
+  },
+  "speed_domain_m_s": [
+    0.09846839620079723,
+    0.5113350358298745
+  ],
+  "protocol": {
+    "cruise_s": 3.0,
+    "observation_s": 4.0,
+    "height_m": 0.3,
+    "stop_speed_m_s": 0.03,
+    "dwell_s": 0.3
+  },
+  "isaac_run": false,
+  "plant_parameters_fitted": false,
+  "hardware_parameters_changed": false,
+  "analysis_source_sha256": "6ffc009b946d0c50390037c7f5d806965983253fa6a5cdc4aa4ea0b03a0a765a",
+  "scope": "Nominal identification from EKF estimates. Tape totals are not brake-only truth. Failed settling trials are retained. No verified stopping bound or wind calibration."
+}

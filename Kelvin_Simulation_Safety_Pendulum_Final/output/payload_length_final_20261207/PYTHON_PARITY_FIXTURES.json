@@ -1,0 +1,104 @@
+[
+  {
+    "length_m": 0.1,
+    "radius_m": 0.125,
+    "velocities_m_s": [
+      0,
+      0.01,
+      0.1,
+      0.2,
+      0.5,
+      0.9,
+      1
+    ],
+    "distances_m": [
+      0.33499999999999996,
+      0.34520229001233332,
+      0.41368956678999996,
+      0.48237913357999995,
+      0.68844783395,
+      0.96320610110999993,
+      1.0318956679
+    ],
+    "recovery": {
+      "stop_speed_m_s": 0.03,
+      "stop_dwell_s": 0.3,
+      "scan_front_range_m": 0.45,
+      "retreat_speed_m_s": 0.1,
+      "minimum_back_range_m": 0.6,
+      "maximum_age_s": 0.35,
+      "maximum_retreat_m": 0.5,
+      "maximum_phase_s": 8,
+      "maximum_cycles": 2,
+      "recovery_speed_cap_m_s": 0.2
+    }
+  },
+  {
+    "length_m": 0.2,
+    "radius_m": 0.22500000000000003,
+    "velocities_m_s": [
+      0,
+      0.01,
+      0.1,
+      0.2,
+      0.5,
+      0.9,
+      1
+    ],
+    "distances_m": [
+      0.33499999999999996,
+      0.34520229001233332,
+      0.41368956678999996,
+      0.48237913357999995,
+      0.68844783395,
+      0.96320610110999993,
+      1.0318956679
+    ],
+    "recovery": {
+      "stop_speed_m_s": 0.03,
+      "stop_dwell_s": 0.3,
+      "scan_front_range_m": 0.45,
+      "retreat_speed_m_s": 0.1,
+      "minimum_back_range_m": 0.6,
+      "maximum_age_s": 0.35,
+      "maximum_retreat_m": 0.5,
+      "maximum_phase_s": 8,
+      "maximum_cycles": 2,
+      "recovery_speed_cap_m_s": 0.2
+    }
+  },
+  {
+    "length_m": 0.25,
+    "radius_m": 0.275,
+    "velocities_m_s": [
+      0,
+      0.01,
+      0.1,
+      0.2,
+      0.5,
+      0.9,
+      1
+    ],
+    "distances_m": [
+      0.355,
+      0.36520229001233334,
+      0.43368956679,
+      0.50237913358,
+      0.70844783395,
+      0.98320610111,
+      1.0518956679
+    ],
+    "recovery": {
+      "stop_speed_m_s": 0.03,
+      "stop_dwell_s": 0.3,
+      "scan_front_range_m": 0.47,
+      "retreat_speed_m_s": 0.1,
+      "minimum_back_range_m": 0.6,
+      "maximum_age_s": 0.35,
+      "maximum_retreat_m": 0.52,
+      "maximum_phase_s": 8.2,
+      "maximum_cycles": 2,
+      "recovery_speed_cap_m_s": 0.2
+    }
+  }
+]

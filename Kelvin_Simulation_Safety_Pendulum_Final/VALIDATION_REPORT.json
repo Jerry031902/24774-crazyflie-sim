@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "scope": "Local trimmed MATLAB and Isaac Sim code ZIP; no GitHub upload.",
+  "python_tests": 42,
+  "python_result": "passed on final combined run",
+  "native_matlab_interface_export": "passed: native C adapter compiled and MATLAB comparison fixtures exported",
+  "python_source_ast_checked": 76,
+  "shell_syntax_checked": 13,
+  "original_source_hashes_verified": 1022,
+  "cffirmware_source_inputs": 34,
+  "cffirmware_source_availability": "all present, including required CMSIS C sources",
+  "matlab_test_execution": "Not completed: MATLAB executable exited before producing a log in this environment.",
+  "cffirmware_full_build": "Not completed: SWIG is not installed in this environment. Required source and build helper are supplied.",
+  "new_isaac_gpu_campaign": false,
+  "initial_test_note": "The first expanded Python run had one CBF feasibility-test failure; isolated and full reruns passed without changing numerical implementation. The runtime deadline check can be sensitive to CPU scheduling.",
+  "removed_files": 414,
+  "matlab_source_files": 87,
+  "python_source_files": 76
+}

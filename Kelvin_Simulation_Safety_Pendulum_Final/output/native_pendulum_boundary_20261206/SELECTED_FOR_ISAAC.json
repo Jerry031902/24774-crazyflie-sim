@@ -1,0 +1,202 @@
+{
+  "selected_folder": "v100_refine/gap_0510mm",
+  "protocol": {
+    "start": [
+      3,
+      4
+    ],
+    "goal": [
+      9,
+      4
+    ],
+    "appearance_s": 3.02,
+    "speed_m_s": 1,
+    "follow_speed_m_s": 0.1,
+    "height_m": 0.3,
+    "dSweep_m": 0.3,
+    "load_mass_kg": 0.005,
+    "cable_length_m": 0.2,
+    "box_size": [
+      0.6,
+      0.6,
+      0.6
+    ],
+    "timeout_s": 120,
+    "feedback": "truth",
+    "stop_at_arrival": true,
+    "initial_forward_speed_m_s": 1,
+    "calibration_reused_from": "/home/kelvin/Projects/24774-crazyflie-sim/output/native_pendulum_boundary_20261206/v100_cruise/empty_braking.mat",
+    "gap_rule": "Default: round([nominal_budget-.02, nominal_budget+.04, nominal_budget+.10], .01m); nominal_budget = zero-reference peak occupied forward extent + event speed*0.18s. This is an exploratory scale, not a certified bound.",
+    "gaps_m": [
+      0.5,
+      0.51,
+      0.52
+    ],
+    "calibration": {
+      "metrics": {
+        "status": "observation_complete",
+        "arrived": false,
+        "collision": false,
+        "arrival_s": null,
+        "observation_end_s": 7.0200000000000005,
+        "goal_error_m": 2.7704156814873357,
+        "min_body_gap_m": 0.2507052470073954,
+        "min_load_gap_m": 0.0652308012271136,
+        "min_cable_gap_m": 0.07223080122711359,
+        "max_swing_deg": 28.680998282444623,
+        "max_tilt_deg": 15.448726123064867,
+        "minimum_tension_N": 0.045689533454905236,
+        "min_payload_floor_m": 0.0652308012271136,
+        "warmup_min_height_m": 0.2999998499740389,
+        "final_body_speed_m_s": 0.018967865526438265,
+        "max_projection_error": [
+          3.097522238704187e-14,
+          4.459885958639472e-12,
+          2.7755575615628914e-14
+        ],
+        "saturation_fraction": 0,
+        "interventions": 0,
+        "scan_requests": 0,
+        "recovery_cycles": 0,
+        "min_body_obstacle_gap_m": null,
+        "min_load_obstacle_gap_m": null,
+        "min_cable_obstacle_gap_m": null,
+        "collision_component": ""
+      },
+      "event_body_x_m": 6.020000000000509,
+      "event_forward_speed_m_s": 1,
+      "body_peak_travel_m": 0.27299525647765766,
+      "load_front_peak_relative_to_initial_body_front_m": 0.30992479307798515,
+      "nominal_occupied_peak_m": 0.30992479307798515,
+      "nominal_reaction_travel_m": 0.18,
+      "nominal_gap_budget_m": 0.48992479307798514
+    },
+    "calibration_usable": true,
+    "requested_gap_m": 0.51,
+    "box_center": [
+      6.900000000000509,
+      4
+    ],
+    "box_near_face_x_m": 6.6000000000005095
+  },
+  "outcomes": {
+    "off": {
+      "status": "collision",
+      "arrived": false,
+      "collision": true,
+      "arrival_s": null,
+      "observation_end_s": 3.684,
+      "goal_error_m": 2.502361547860767,
+      "min_body_gap_m": 0.032361547861276485,
+      "min_load_gap_m": -7.585671014212134e-06,
+      "min_cable_gap_m": 0.006992414328985787,
+      "max_swing_deg": 26.622367079939902,
+      "max_tilt_deg": 14.528010411314124,
+      "minimum_tension_N": 0.048679805624573025,
+      "min_payload_floor_m": 0.0749606946604205,
+      "warmup_min_height_m": 0.2999998499740389,
+      "final_body_speed_m_s": 0.11589147760119971,
+      "max_projection_error": [
+        1.509903313490213e-14,
+        2.785609342404063e-12,
+        1.7319479184152442e-14
+      ],
+      "saturation_fraction": 0,
+      "interventions": 0,
+      "scan_requests": 0,
+      "recovery_cycles": 0,
+      "min_body_obstacle_gap_m": 0.032361547861276485,
+      "min_load_obstacle_gap_m": -7.585671014212134e-06,
+      "min_cable_obstacle_gap_m": 0.006992414328985787,
+      "collision_component": "load"
+    },
+    "on": {
+      "status": "goal_reached",
+      "arrived": true,
+      "collision": false,
+      "arrival_s": 38.480000000000004,
+      "observation_end_s": 38.480000000000004,
+      "goal_error_m": 0.09869158332742177,
+      "min_body_gap_m": 0.05700277435284856,
+      "min_load_gap_m": 0.0199353314220534,
+      "min_cable_gap_m": 0.026935331422053403,
+      "max_swing_deg": 28.681002867095096,
+      "max_tilt_deg": 15.448726272806836,
+      "minimum_tension_N": 0.04568954684505909,
+      "min_payload_floor_m": 0.06523195630608435,
+      "warmup_min_height_m": 0.2999998499740389,
+      "final_body_speed_m_s": 0.1975076985191946,
+      "max_projection_error": [
+        3.0930813466056864e-14,
+        4.459885958639472e-12,
+        2.7755575615628914e-14
+      ],
+      "saturation_fraction": 0,
+      "interventions": 1,
+      "scan_requests": 1,
+      "recovery_cycles": 1,
+      "min_body_obstacle_gap_m": 0.05700277435284856,
+      "min_load_obstacle_gap_m": 0.0199353314220534,
+      "min_cable_obstacle_gap_m": 0.026935331422053403,
+      "collision_component": ""
+    }
+  },
+  "events": {
+    "off": {
+      "actual_initial_body_gap_m": 0.5099999999999991,
+      "event_forward_speed_m_s": 1.0,
+      "first_box_packet_s": 3.2,
+      "delivered_front_m": 0.484,
+      "nominal_reference_m_s": 0.367999970912933,
+      "selected_reference_m_s": 0.367999970912933,
+      "required_distance_m": 1.03189563751221,
+      "first_intervention_s": null,
+      "minimum_logged_body_height_m": 0.289626685224534,
+      "max_horizontal_load_offset_m": 0.09236913353228982
+    },
+    "v5_recovery": {
+      "actual_initial_body_gap_m": 0.5099999999999991,
+      "event_forward_speed_m_s": 1.0,
+      "first_box_packet_s": 3.2,
+      "delivered_front_m": 0.484,
+      "nominal_reference_m_s": 0.367999970912933,
+      "selected_reference_m_s": 0.0,
+      "required_distance_m": 1.03189563751221,
+      "first_intervention_s": 3.2,
+      "minimum_logged_body_height_m": 0.287587189649239,
+      "max_horizontal_load_offset_m": 0.09848975217731049
+    }
+  },
+  "state_matches_through_first_intervention": {
+    "time_s": true,
+    "body_x_m": true,
+    "body_y_m": true,
+    "body_z_m": true,
+    "body_vx_m_s": true,
+    "body_vy_m_s": true,
+    "load_x_m": true,
+    "load_y_m": true,
+    "load_z_m": true,
+    "swing_deg": true
+  },
+  "body_mass_kg": 0.03,
+  "load_mass_kg": 0.005,
+  "load_radius_m": 0.01,
+  "cable_length_m": 0.2,
+  "anchor_body_m": [
+    0,
+    0,
+    -0.015
+  ],
+  "body_inertia_kgm2": [
+    1.6572e-05,
+    1.6656e-05,
+    2.9262e-05
+  ],
+  "dt_s": 0.001,
+  "control_dt_s": 0.02,
+  "ranger_period_s": 0.1,
+  "ranger_delay_s": 0.1,
+  "body_envelope_radius_m": 0.07,
+  "scope": "Selected MATLAB exploration for future PhysX reproduction; not yet an Isaac pendulum result."
+}
