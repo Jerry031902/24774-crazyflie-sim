@@ -180,6 +180,9 @@ class FlightLog:
         row["total_thrust_N"] = command["total_thrust_N"]
         row["yaw_torque_Nm"] = sum(command["motor_yaw_torques_Nm"])
         row["saturated"] = int(command["saturated"])
+        limits = command.get("angle_limits", {})
+        row.update(limits)
+        row.update(command.get("horizontal_control", {}))
         if "ranger" in state:
             # Held uint16-mm readings with explicit validity and sample time.
             # A new value is only acquired at 10 Hz, not once per CSV row.
@@ -201,6 +204,7 @@ class FlightLog:
             row["ekf_reset_count"] = command["ekf_reset_count"]
             row["quad_is_flying"] = int(command["quad_is_flying"])
             for innovation in command["ekf_innovations"]:
+                innovation = {**innovation, **limits}
                 if self.measurements is None:
                     self.measurements = self.measurement_path.open("w", newline="")
                     self.measurement_writer = csv.DictWriter(self.measurements, fieldnames=list(innovation))
@@ -210,6 +214,7 @@ class FlightLog:
             row.update(extra)
         for name in self.audit_paths:
             for audit_row in command.get(name, []):
+                audit_row = {**audit_row, **limits}
                 if name not in self.audit_files:
                     self.audit_files[name] = self.audit_paths[name].open("w", newline="")
                     self.audit_writers[name] = csv.DictWriter(self.audit_files[name], fieldnames=list(audit_row))

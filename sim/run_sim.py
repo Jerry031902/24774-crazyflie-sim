@@ -24,6 +24,7 @@ import time
 
 from controllers.constant_thrust import ConstantThrustController
 from controllers.altitude_pid import AltitudePIDController
+from controllers.firmware_pid import STOCK_PID_ANGLE_LIMIT_DEG, resolve_pid_angle_limit
 
 # Editable settings. Mass is measured; inertia remains a placeholder.
 # INERTIA_KGM2 is about the COM, with principal axes aligned to body XYZ.
@@ -31,8 +32,8 @@ MASS_KG = 0.033  # Measured with battery, Flow deck and Ranger deck; scale resol
 MISSION_MASS_KG = 0.030  # Body mass used in the WedgeBug navigation and safety runs.
 INERTIA_KGM2 = (1.6572e-5, 1.6656e-5, 2.9262e-5)  # Placeholder, kg*m^2.
 MODE = "altitude_pid"  # Also "firmware_pid", "free_fall" or "hover_ff".
-EKF_MODES = ("ekf_shadow", "ekf_closed_loop")
-MOTOR_MODES = ("firmware_pid",) + EKF_MODES
+EKF_MODES = ("ekf_shadow", "ekf_closed_loop", "ekf_lqr")
+MOTOR_MODES = ("firmware_pid", "firmware_lqr") + EKF_MODES
 GRAVITY_M_S2 = 9.81
 PHYSICS_DT = 0.001
 RENDER_EVERY = 10
@@ -198,7 +199,7 @@ def reset_runtime(sim, controller):
 
 
 def make_controller(mode, noise=False, seed=7, initial_xy_yaw=None, flow_fault=None, flow_audit=False,
-                    flow_gate=None, flow_gate_log=False):
+                    flow_gate=None, flow_gate_log=False, delays_ms=None, pid_angle_limit_deg=STOCK_PID_ANGLE_LIMIT_DEG):
     """Select a controller without importing Isaac Sim into controller code."""
     if mode == "altitude_pid":
         return AltitudePIDController(
@@ -206,15 +207,19 @@ def make_controller(mode, noise=False, seed=7, initial_xy_yaw=None, flow_fault=N
             kp=ALTITUDE_KP, ki=ALTITUDE_KI, kd=ALTITUDE_KD,
             max_thrust_N=MAX_THRUST_N,
         )
-    if mode == "firmware_pid":
+    if mode in ("firmware_pid", "firmware_lqr"):
         from controllers.firmware_pid import FirmwarePIDController
-        return FirmwarePIDController(dt_s=PHYSICS_DT, gravity_m_s2=GRAVITY_M_S2)
+        return FirmwarePIDController(dt_s=PHYSICS_DT, gravity_m_s2=GRAVITY_M_S2,
+                                     horizontal_lqr=mode == "firmware_lqr", pid_angle_limit_deg=pid_angle_limit_deg)
     if mode in EKF_MODES:
         from controllers.ekf_pid import EKFPIDController
         if PHYSICS_DT != 0.001 or GRAVITY_M_S2 != 9.81:
             raise ValueError("Stock EKF baseline requires 1 ms steps and gravity 9.81")
-        return EKFPIDController(mode, noise=noise, seed=seed, initial_xy_yaw=initial_xy_yaw,
-                                flow_fault=flow_fault, flow_audit=flow_audit, flow_gate=flow_gate, flow_gate_log=flow_gate_log)
+        return EKFPIDController("ekf_closed_loop" if mode == "ekf_lqr" else mode,
+                                noise=noise, seed=seed, initial_xy_yaw=initial_xy_yaw,
+                                horizontal_lqr=mode == "ekf_lqr", delays_ms=delays_ms,
+                                pid_angle_limit_deg=pid_angle_limit_deg, flow_fault=flow_fault,
+                                flow_audit=flow_audit, flow_gate=flow_gate, flow_gate_log=flow_gate_log)
     if mode in ("free_fall", "hover_ff"):
         return ConstantThrustController(0.0 if mode == "free_fall" else MASS_KG * GRAVITY_M_S2)
     raise ValueError(f"Unknown mode: {mode}")
@@ -223,7 +228,7 @@ def make_controller(mode, noise=False, seed=7, initial_xy_yaw=None, flow_fault=N
 def setup_simulation(mode, target_z_m=TARGET_Z_M, noise=False, seed=7, ranger=False, ranger_noise=False,
                      scene_path=ARENA_PATH, initial_position=INITIAL_POSITION, camera=None,
                      ekf_initial_xy_yaw=None, flow_fault=None, flow_audit=False, contact_reports=False,
-                     flow_gate=None, flow_gate_log=False):
+                     flow_gate=None, flow_gate_log=False, delays_ms=None, pid_angle_limit_deg=STOCK_PID_ANGLE_LIMIT_DEG):
     """Open the scene, reference the drone, and start fixed-step physics.
 
     Missions pass their own scene, start position and camera (eye, target),
@@ -242,6 +247,7 @@ def setup_simulation(mode, target_z_m=TARGET_Z_M, noise=False, seed=7, ranger=Fa
     _body_mass_kg = MISSION_MASS_KG if ekf_initial_xy_yaw is not None else MASS_KG
     _initial_position = tuple(map(float, initial_position))
     controller = make_controller(mode, noise=noise, seed=seed, initial_xy_yaw=ekf_initial_xy_yaw,
+                                 delays_ms=delays_ms, pid_angle_limit_deg=pid_angle_limit_deg,
                                  flow_fault=flow_fault, flow_audit=flow_audit, flow_gate=flow_gate, flow_gate_log=flow_gate_log)
     if not math.isfinite(_body_mass_kg) or _body_mass_kg <= 0:
         raise ValueError("Body mass must be positive and finite")
@@ -339,13 +345,14 @@ def setup_simulation(mode, target_z_m=TARGET_Z_M, noise=False, seed=7, ranger=Fa
     return sim, controller
 
 
-def write_mission_summary(demo, csv_path):
+def write_mission_summary(demo, csv_path, angle_limits=None):
     """<flight CSV>.summary.json beside the flight CSV, for real/compare_runs.py."""
     if csv_path is None:
         return
     import json
     summary = dict(demo.summary(), mission_file=demo.mission.source, height_m=demo.target_z_m,
                    nav=dict(demo.mission.nav))
+    summary.update(angle_limits or {})
     Path(csv_path).with_suffix(".summary.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
 
 
@@ -397,6 +404,12 @@ def main():
     from flow_gate import add_gate_arguments, gate_from_args
     add_flow_arguments(parser)
     add_gate_arguments(parser)
+    parser.add_argument("--comparison-demo", action="store_true",
+                        help="Fixed-time hover and 0.5 m step for matched PID/LQR comparisons")
+    parser.add_argument("--delay-ms", type=int, default=0,
+                        help="Additional Flow and ToF delivery delay; EKF modes only")
+    parser.add_argument("--pid-angle-limit-deg", type=float, metavar="DEG",
+                        help="Horizontal PID per-axis limit in (0, 30] degrees (stock 20, comparison demo 10)")
     args = parser.parse_args()
     mission = nav_settings = None
     if args.mission:
@@ -412,6 +425,19 @@ def main():
         parser.error("--nav and --baseline require --mission")
     if args.target_z is None:
         args.target_z = mission.height if mission is not None and mission.height is not None else TARGET_Z_M
+    if args.delay_ms < 0 or args.delay_ms > 200:
+        parser.error("--delay-ms must be in [0,200]")
+    if args.delay_ms and args.mode not in EKF_MODES:
+        parser.error("--delay-ms requires an EKF mode")
+    if args.comparison_demo:
+        args.demo = True
+    delays_ms = {"flow": args.delay_ms, "tof": args.delay_ms} if args.delay_ms else None
+    if args.pid_angle_limit_deg is not None and args.mode not in MOTOR_MODES:
+        parser.error("--pid-angle-limit-deg requires a firmware controller mode")
+    try:
+        pid_limit = resolve_pid_angle_limit(args.pid_angle_limit_deg, args.comparison_demo)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.trajectory != "hover-move":
         args.demo = True
     if (args.flow_fault != "off" or args.flow_audit or args.trajectory != "hover-move"
@@ -476,7 +502,8 @@ def main():
     csv_path = None
     try:
         import numpy as np
-        ranger_kwargs = dict(ranger=args.ranger == "on", ranger_noise=args.ranger_noise == "on")
+        setup_kwargs = dict(ranger=args.ranger == "on", ranger_noise=args.ranger_noise == "on",
+                            delays_ms=delays_ms, pid_angle_limit_deg=pid_limit)
         if mission is None:
             scene_path = ARENA_PATH
             if args.scene == "flow-empty":
@@ -485,13 +512,14 @@ def main():
             sim, controller = setup_simulation(args.mode, args.target_z, noise=args.noise == "on", seed=args.seed,
                                                flow_fault=flow_fault, flow_audit=args.flow_audit,
                                                flow_gate=flow_gate, flow_gate_log=args.flow_gate_log,
-                                               scene_path=scene_path, contact_reports=args.scene == "flow-empty", **ranger_kwargs)
+                                               scene_path=scene_path, contact_reports=args.scene == "flow-empty", **setup_kwargs)
         else:
             sim, controller = setup_simulation(
-                args.mode, args.target_z, noise=args.noise == "on", seed=args.seed, **ranger_kwargs,
+                args.mode, args.target_z, noise=args.noise == "on", seed=args.seed, **setup_kwargs,
                 scene_path=SIM_DIR / "scenes" / mission.scene,
                 initial_position=(mission.start[0], mission.start[1], MISSION_START_Z_M),
                 camera=mission_camera(mission), ekf_initial_xy_yaw=(mission.start[0], mission.start[1], 0.0))
+        angle_limits = getattr(controller, "angle_limits", {})
         if mission is not None:
             from flight_demo import FlightLog
             from mission_flight import WedgeBugMission
@@ -506,7 +534,7 @@ def main():
                     backup_brake_response=args.safety_backup_brake_response)
             p = apply_mission_settings(default_params(), mission, nav_settings)
             demo = WedgeBugMission(mission, p, args.target_z, backend=args.navigator,
-                                   use_estimate=args.mode == "ekf_closed_loop", safety_config=safety_config,
+                                   use_estimate=args.mode in ("ekf_closed_loop", "ekf_lqr"), safety_config=safety_config,
                                    timestamped=not args.baseline)
             suffix = ("_baseline" if args.baseline else "") + ("_safety" if safety_config is not None else "")
             suffix += f"_seed{args.seed}"  # one file per noise realization: repeated seeds do not overwrite
@@ -522,7 +550,7 @@ def main():
             from flight_demo import FlightLog, HoverMoveDemo, make_timed_demo
             if args.demo:
                 demo = (make_timed_demo(args.trajectory, args.target_z, args.hover_seconds)
-                        if args.mode in EKF_MODES else HoverMoveDemo(args.target_z, args.hover_seconds))
+                        if args.comparison_demo or args.mode in EKF_MODES else HoverMoveDemo(args.target_z, args.hover_seconds))
             default_csv = (f"build/demo_live/{args.mode}_noise_{args.noise}.csv"
                            if args.mode in EKF_MODES else "build/firmware_pid/demo.csv")
             if args.trajectory != "hover-move" or flow_fault.kind != "off":
@@ -532,7 +560,7 @@ def main():
             logger = FlightLog(csv_path)
             print(f"Flight CSV: {csv_path}", flush=True)
         if args.scene == "flow-empty" and csv_path is not None:
-            contacts = ContactLog(csv_path.with_suffix(".contacts.csv"))
+            contacts = ContactLog(csv_path.with_suffix(".contacts.csv"), angle_limits)
         if _ranger is not None:
             from ranger import RangerLog
             ranger_path = args.ranger_csv or (csv_path.with_suffix(".ranger.csv") if csv_path else
@@ -541,7 +569,7 @@ def main():
                 csv_path.resolve(), csv_path.with_suffix(".measurements.csv").resolve()
             ):
                 raise ValueError("Ranger CSV must differ from flight and EKF measurement CSV paths")
-            ranger_logger = RangerLog(ranger_path, _ranger)
+            ranger_logger = RangerLog(ranger_path, _ranger, angle_limits)
             print(f"Ranger CSV: {ranger_path}", flush=True)
         target = {"position_m": (INITIAL_POSITION[0], INITIAL_POSITION[1], args.target_z)}
         print_every = round(1.0 / (PRINT_HZ * PHYSICS_DT))
@@ -575,9 +603,9 @@ def main():
                     logger = FlightLog(csv_path)  # A fresh CSV for the restarted episode.
                 if contacts is not None:
                     contacts.close()
-                    contacts = ContactLog(csv_path.with_suffix(".contacts.csv"))
+                    contacts = ContactLog(csv_path.with_suffix(".contacts.csv"), angle_limits)
                 if ranger_logger is not None:
-                    ranger_logger = RangerLog(ranger_path, _ranger)
+                    ranger_logger = RangerLog(ranger_path, _ranger, angle_limits)
 
             state = read_state(steps * PHYSICS_DT)
             if args.scene == "flow-empty" and (not np.isfinite(state["position_m"]).all() or np.linalg.norm(state["position_m"]) > 20.):
@@ -627,7 +655,7 @@ def main():
                 if args.realtime:
                     print(f"Real time: {steps * PHYSICS_DT:.1f} s simulated in "
                           f"{steps * PHYSICS_DT + behind_s:.1f} s of wall-clock time", flush=True)
-                write_mission_summary(demo, csv_path)
+                write_mission_summary(demo, csv_path, angle_limits)
                 reported = True
             if args.steps and steps >= args.steps:
                 break
@@ -640,7 +668,7 @@ def main():
                     raise RuntimeError(f"Demo did not complete within {limit_s:g} simulation seconds")
         if mission is not None and not reported:
             print(f"Mission summary (incomplete): {demo.summary()}", flush=True)
-            write_mission_summary(demo, csv_path)
+            write_mission_summary(demo, csv_path, angle_limits)
         if app.is_running():
             sim.stop()
     except KeyboardInterrupt:
@@ -656,7 +684,7 @@ def main():
     finally:
         try:
             if demo is not None and mission is not None and demo.safety is not None and csv_path is not None:
-                demo.write_safety_report(csv_path.with_suffix(".safety.json"))
+                demo.write_safety_report(csv_path.with_suffix(".safety.json"), angle_limits)
         finally:
             if logger is not None:
                 logger.close()

@@ -41,11 +41,12 @@ class ContactLog:
         from pxr import PhysxSchema
         PhysxSchema.PhysxContactReportAPI.Apply(stage.GetPrimAtPath(body_path)).CreateThresholdAttr(0.)
 
-    def __init__(self, path):
+    def __init__(self, path, angle_limits=None):
         from omni.physx import get_physx_simulation_interface
+        self.angle_limits = angle_limits or {}
         self.file = Path(path).open("w", newline="")
         self.writer = csv.DictWriter(self.file, fieldnames=(
-            "time_s", "event", "actor0", "actor1", "collider0", "collider1", "contact_points"))
+            "time_s", "event", "actor0", "actor1", "collider0", "collider1", "contact_points", *self.angle_limits))
         self.writer.writeheader()
         self.time_s, self.events, self.first_contact_s = 0., 0, None
         self.subscription = get_physx_simulation_interface().subscribe_contact_report_events(self._event)
@@ -58,7 +59,7 @@ class ContactLog:
             if not any(p.startswith("/World/Crazyflie") for p in paths.values()):
                 continue
             self.writer.writerow(dict(time_s=self.time_s, event=str(h.type),
-                                      contact_points=h.num_contact_data, **paths))
+                                      contact_points=h.num_contact_data, **paths, **self.angle_limits))
             self.events += 1
             if h.num_contact_data and self.first_contact_s is None:
                 self.first_contact_s = self.time_s

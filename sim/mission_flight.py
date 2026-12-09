@@ -364,10 +364,10 @@ class WedgeBugMission:
                           safety_last_error=self.safety.last_error)
         return result
 
-    def write_safety_report(self, path):
+    def write_safety_report(self, path, angle_limits=None):
         if self.safety is None:
             return
-        report = {"summary": self.summary(), "config": asdict(self.safety_config),
+        report = {**(angle_limits or {}), "summary": self.summary(), "config": asdict(self.safety_config),
                   "events": self.safety.events,
                   "braking_bounds_calibrated": False,
                   "scope": "horizontal navigation/hold only; PID altitude and attitude remain active"}

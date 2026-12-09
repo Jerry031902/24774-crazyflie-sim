@@ -1,5 +1,7 @@
 # Crazyflie Simulation (24-774 Team 1)
 
+`firmware_lqr` and `ekf_lqr` use Hongfei's C horizontal controller with a compiled ±10° per-axis limit. The altitude, attitude and rate loops use the firmware PID. Set `--pid-angle-limit-deg` to select the horizontal PID limit. Its default is 20° for ordinary runs and 10° for `--comparison-demo`. An explicit value overrides either default. Flight and sensor logs record `pid_angle_limit_deg` and `horizontal_angle_limit_deg`. The latter is the limit of the selected automatic horizontal controller. The [comparison runner](lqr/compare.py) uses matched 10° limits.
+
 Isaac Sim 5.1 simulation for the Crazyflie 2.1, running the **real firmware code** (stock PID controller, motor mixing, and Kalman filter) through the `cffirmware` Python bindings.
 
 This folder (`sim/`) lives inside our fork of `bitcraze/crazyflie-firmware`. The repo root README is Bitcraze's firmware README. This file covers only the simulation.

@@ -3,7 +3,7 @@
 import numpy as np
 
 from .base import Controller
-from .firmware_pid import FirmwarePIDController, assign_xyz
+from .firmware_pid import FirmwarePIDController, STOCK_PID_ANGLE_LIMIT_DEG, assign_xyz
 from estimators.firmware_ekf import FirmwareEKF, state_dict
 from sensors import SensorSuite, DEFAULT_SEED
 from actuators import THRUST_MIN_N, THRUST_MAX_N, COMMAND_MAX
@@ -21,16 +21,19 @@ class EKFPIDController(Controller):
     """
 
     def __init__(self, mode, noise=False, seed=DEFAULT_SEED, initial_xy_yaw=None, flow_fault=None, flow_audit=False,
-                 flow_gate=None, flow_gate_log=False):
+                 flow_gate=None, flow_gate_log=False, horizontal_lqr=False, delays_ms=None,
+                 pid_angle_limit_deg=STOCK_PID_ANGLE_LIMIT_DEG):
         if mode not in ("ekf_shadow", "ekf_closed_loop"):
             raise ValueError(mode)
         self.mode = mode
         flow_gate_log = bool(flow_gate_log or (flow_gate is not None and flow_gate.enabled))
-        self.suite = SensorSuite(noise=noise, seed=seed, flow_fault=flow_fault, flow_audit=flow_audit or flow_gate_log)
+        self.suite = SensorSuite(noise=noise, seed=seed, delays_ms=delays_ms, flow_fault=flow_fault,
+                                 flow_audit=flow_audit or flow_gate_log)
         self.ekf = FirmwareEKF(initial_xy_yaw, flow_audit=self.suite.flow_audit,
                                fault_labels=self.suite.flow_fault_config.kind != "off",
                                flow_gate=flow_gate, flow_gate_log=flow_gate_log)
-        self.pid = FirmwarePIDController()
+        self.pid = FirmwarePIDController(horizontal_lqr=horizontal_lqr, pid_angle_limit_deg=pid_angle_limit_deg)
+        self.angle_limits = self.pid.angle_limits
         self.gyro_filter_hz = self.pid.gyro_filter_hz
         self.reset()
 

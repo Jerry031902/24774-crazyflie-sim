@@ -268,7 +268,8 @@ class MultiRanger:
 class RangerLog:
     """One row per delivered direction/sample, plus reproducible model settings."""
 
-    def __init__(self, path, sensor):
+    def __init__(self, path, sensor, angle_limits=None):
+        self.angle_limits = angle_limits or {}
         self.path, self.sensor = Path(path), sensor
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.file = self.path.open("w", newline="")
@@ -277,6 +278,7 @@ class RangerLog:
 
     def write(self, readings):
         for row in readings:
+            row = {**row, **self.angle_limits}
             if self.writer is None:
                 self.writer = csv.DictWriter(self.file, fieldnames=list(row))
                 self.writer.writeheader()
@@ -288,6 +290,6 @@ class RangerLog:
     def close(self):
         self.file.close()
         self.path.with_suffix(".json").write_text(json.dumps(
-            {"settings": self.sensor.settings(), "rows": self.rows,
+            {**self.angle_limits, "settings": self.sensor.settings(), "rows": self.rows,
              "generated_frames": self.sensor.generated_frames,
              "delivered_frames": self.sensor.delivered_frames}, indent=2) + "\n")
